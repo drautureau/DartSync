@@ -3,7 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { drawBoard } from '../darts/drawBoard'
 import { hitTest, RADII, type DartHit } from '../darts/geometry'
 
-const props = withDefaults(defineProps<{ size?: number }>(), { size: 600 })
+const props = withDefaults(defineProps<{ size?: number; highlight?: DartHit | null }>(), { size: 600, highlight: null })
 const emit = defineEmits<{ (e: 'hit', hit: DartHit): void }>()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -32,7 +32,8 @@ function render() {
   ctx.clearRect(0, 0, props.size, props.size)
   ctx.translate(props.size / 2, props.size / 2)
   ctx.scale(scale(), scale())
-  drawBoard(ctx, hover.value && hover.value.multiplier ? hover.value : null)
+  const active = hover.value ?? props.highlight
+  drawBoard(ctx, active && active.multiplier ? active : null)
   ctx.fillStyle = '#00bcd4'
   ctx.strokeStyle = '#000'
   ctx.lineWidth = 1.5
@@ -57,7 +58,7 @@ function onClick(e: MouseEvent) {
 }
 
 onMounted(render)
-watch([hover, throws, () => props.size], render, { deep: true })
+watch([hover, throws, () => props.size, () => props.highlight], render, { deep: true })
 </script>
 
 <template>
