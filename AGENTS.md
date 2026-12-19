@@ -1,4 +1,4 @@
-# AGENTS.md
+# AGENTS.md – DartSync
 
 Clickable dartboard web app. Vue 3 + TypeScript + Vite, rendered with HTML canvas.
 
