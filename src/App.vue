@@ -4,18 +4,33 @@ import DartBoard from './components/DartBoard.vue'
 import GameScoreboard from './components/GameScoreboard.vue'
 import GameSetup from './components/GameSetup.vue'
 import { newGame, throwDart, type GameKind, type GameState } from './darts/games'
+import { canUndo, record, startHistory, undo, type History } from './darts/games/history'
 import type { DartHit } from './darts/geometry'
 import { useGranboard } from './darts/useGranboard'
 
 const hits = ref<DartHit[]>([])
 const lastBoardHit = ref<DartHit | null>(null)
-const game = shallowRef<GameState | null>(null)
+const history = shallowRef<History<GameState> | null>(null)
+const game = computed(() => history.value?.present ?? null)
 const showSetup = ref(false)
 const total = computed(() => hits.value.reduce((s, h) => s + h.score, 0))
 
 function onHit(hit: DartHit) {
+  if (history.value) {
+    if (history.value.present.winner !== null) return // game over: ignore further darts
+    history.value = record(history.value, throwDart(history.value.present, hit))
+  }
   hits.value.unshift(hit)
-  if (game.value) game.value = throwDart(game.value, hit)
+}
+
+const undoable = computed(() => (history.value ? canUndo(history.value) : hits.value.length > 0))
+
+/** Take back the last dart: restores the game state and removes it from the throw list. */
+function undoLast() {
+  if (!undoable.value) return
+  if (history.value) history.value = undo(history.value)
+  hits.value.shift()
+  lastBoardHit.value = null
 }
 
 function onBoardHit(hit: DartHit) {
@@ -24,13 +39,13 @@ function onBoardHit(hit: DartHit) {
 }
 
 function start(kind: GameKind, names: string[]) {
-  game.value = newGame(kind, names)
+  history.value = startHistory(newGame(kind, names))
   hits.value = []
   showSetup.value = false
 }
 
 function quit() {
-  game.value = null
+  history.value = null
   hits.value = []
 }
 
@@ -62,6 +77,7 @@ const { status, error, supported, connect, disconnect } = useGranboard(onBoardHi
         <button v-else @click="disconnect">Disconnect</button>
         <p v-if="error" class="error">{{ error }}</p>
       </section>
+      <button :disabled="!undoable" @click="undoLast">↶ Undo last dart</button>
       <ol>
         <li v-for="(h, i) in hits" :key="hits.length - i">{{ h.label }} — {{ h.score }}</li>
       </ol>
