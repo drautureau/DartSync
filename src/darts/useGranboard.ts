@@ -5,6 +5,20 @@ import { toDartHit } from './granboardAdapter'
 
 export type GranboardStatus = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error'
 
+/** Message of anything thrown, including browser errors that are not `instanceof Error` (other realms). */
+function messageOf(e: unknown): string {
+  return e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : String(e)
+}
+
+/** Run a Bluetooth call whose failure must not break the game (LED feedback, closing a dead connection). */
+async function bestEffort(fn: () => unknown): Promise<void> {
+  try {
+    await fn()
+  } catch {
+    // ignored on purpose
+  }
+}
+
 /**
  * Connect to a Granboard over Web Bluetooth (Chrome/Edge/Opera).
  * `connect` must be called from a user gesture such as a click.
@@ -25,7 +39,7 @@ export function useGranboard(onHit: (hit: DartHit) => void) {
       offHit = board.onHit((hit) => {
         const dart = toDartHit(hit)
         if (dart) onHit(dart)
-        void board?.highlightHit(hit)
+        void bestEffort(() => board?.highlightHit(hit))
       })
       offDisconnect = board.onDisconnect(() => {
         status.value = 'disconnected'
@@ -33,7 +47,7 @@ export function useGranboard(onHit: (hit: DartHit) => void) {
       })
       status.value = 'connected'
     } catch (e) {
-      error.value = e instanceof Error ? e.message : String(e)
+      error.value = messageOf(e)
       status.value = 'error'
     }
   }
@@ -41,9 +55,10 @@ export function useGranboard(onHit: (hit: DartHit) => void) {
   async function disconnect() {
     offHit?.()
     offDisconnect?.()
-    await board?.disconnect()
+    const closing = board
     board = null
     status.value = 'disconnected'
+    await bestEffort(() => closing?.disconnect())
   }
 
   onBeforeUnmount(() => void disconnect())
