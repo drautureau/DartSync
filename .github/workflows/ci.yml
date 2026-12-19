@@ -36,6 +36,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    env:
+      COVERAGE_MIN: 90 # minimum % for statements, branches, functions and lines
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,14 +46,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run type-check
-      - run: npm run coverage
+      - name: Tests with coverage (fails below ${{ env.COVERAGE_MIN }}%)
+        run: npm run coverage
       - name: Coverage summary
         if: always() && hashFiles('coverage/coverage-summary.json') != ''
         run: |
           node -e '
+            const min = Number(process.env.COVERAGE_MIN);
             const t = require("./coverage/coverage-summary.json").total;
-            const row = (k, n) => `| ${n} | ${t[k].pct}% | ${t[k].covered}/${t[k].total} |`;
-            console.log(["## Coverage", "", "| Metric | % | Covered |", "|---|---|---|",
+            const row = (k, n) => `| ${n} | ${t[k].pct}% | ${t[k].covered}/${t[k].total} | ${t[k].pct >= min ? "✅" : "❌"} |`;
+            console.log(["## Coverage (required: " + min + "% on every metric)", "", "| Metric | % | Covered | Required |", "|---|---|---|---|",
               row("statements", "Statements"), row("branches", "Branches"),
               row("functions", "Functions"), row("lines", "Lines")].join("\n"));
           ' >> "$GITHUB_STEP_SUMMARY"
