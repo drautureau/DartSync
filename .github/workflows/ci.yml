@@ -1,5 +1,7 @@
 name: CI
 
+# The workflow always triggers, so the required check "CI gate" always reports a status.
+# Docs-only changes (*.md, LICENSE) skip the expensive job instead of the whole workflow.
 on:
   push:
     branches: [main]
@@ -9,7 +11,30 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          # Default to running the tests when the diff can't be computed (new branch, force push).
+          code=true
+          if files=$(git diff --name-only "$BASE" "$HEAD" 2>/dev/null) && [ -n "$files" ]; then
+            if echo "$files" | grep -qvE '(\.md|^LICENSE)$'; then code=true; else code=false; fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Code changes: $code"
+
   test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,3 +46,15 @@ jobs:
       - run: npm run type-check
       - run: npm test
       - run: npm run build-only
+
+  # Use this job as the required status check in branch protection.
+  ci-gate:
+    name: CI gate
+    needs: [changes, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if a previous job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "OK (tests ${{ needs.test.result }})"
