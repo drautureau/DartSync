@@ -17,6 +17,8 @@ Clickable dartboard web app. Vue 3 + TypeScript + Vite, rendered with HTML canva
 - `src/App.vue` – page: board, score list, total, reset
 - `src/components/DartBoard.vue` – canvas component; converts mouse position to board mm, emits `hit` (`DartHit`)
 - `src/darts/geometry.ts` – board dimensions (mm), sector order, pure `hitTest(x, y)` scoring
+- `src/darts/games/` – pure game engines: `x01.ts` (501 double out, 1-2 players), `cricket.ts` (cut throat, 1-4 players), `index.ts` (`newGame`, `throwDart`, `GAMES` limits). States are immutable; every dart is `throwDart(state, hit) -> state`
+- `src/components/GameSetup.vue`, `GameScoreboard.vue` – game selection and scoreboards
 - `src/darts/drawBoard.ts` – canvas drawing, origin at board center, units in mm
 - `dist/` – build output, do not edit
 
