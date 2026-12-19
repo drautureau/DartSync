@@ -6,6 +6,7 @@ import { bull, installCanvasMock, miss, outerBull, treble } from './helpers'
 
 const m = vi.hoisted(() => ({
   hitCb: null as null | ((h: unknown) => void),
+  disconnectCb: null as null | (() => void),
   connect: vi.fn(),
 }))
 vi.mock('granboard', () => ({ connectWebBluetooth: m.connect }))
@@ -30,7 +31,7 @@ beforeEach(() => {
   m.connect.mockReset()
   m.connect.mockImplementation(async () => ({
     onHit: (cb: (h: unknown) => void) => ((m.hitCb = cb), () => {}),
-    onDisconnect: () => () => {},
+    onDisconnect: (cb: () => void) => ((m.disconnectCb = cb), () => {}),
     highlightHit: vi.fn(),
     disconnect: vi.fn(async () => {}),
   }))
@@ -145,5 +146,39 @@ describe('App Granboard', () => {
     await button('Connect Granboard').trigger('click')
     await flushPromises()
     expect(w.find('.error').text()).toBe('Pairing cancelled')
+  })
+
+  it('disables the connect button while connecting', async () => {
+    m.connect.mockReturnValueOnce(new Promise(() => {})) // never settles
+    mountApp()
+    await button('Connect Granboard').trigger('click')
+    expect(w.text()).toContain('connecting')
+    expect(button('Connect Granboard').attributes('disabled')).toBeDefined()
+  })
+
+  it('offers to connect again after an error, and clears the error on success', async () => {
+    m.connect.mockRejectedValueOnce(new Error('Pairing cancelled'))
+    mountApp()
+    await button('Connect Granboard').trigger('click')
+    await flushPromises()
+    expect(w.find('.error').exists()).toBe(true)
+    expect(button('Connect Granboard').attributes('disabled')).toBeUndefined()
+    await button('Connect Granboard').trigger('click')
+    await flushPromises()
+    expect(w.find('.error').exists()).toBe(false)
+    expect(w.text()).toContain('connected')
+  })
+
+  it('offers to connect again when the board drops mid-game', async () => {
+    mountApp()
+    await startGame('x01')
+    await button('Connect Granboard').trigger('click')
+    await flushPromises()
+    m.disconnectCb!()
+    await flushPromises()
+    expect(w.text()).toContain('disconnected')
+    expect(button('Connect Granboard').exists()).toBe(true)
+    await click(treble(20)) // the game keeps working with the mouse
+    expect(w.text()).toContain('441')
   })
 })
