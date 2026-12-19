@@ -40,3 +40,7 @@ npm run dev
 ```sh
 npm run build
 ```
+
+## License
+
+Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). Personal, educational and other non-commercial use is permitted. For commercial use, contact the copyright holder.
