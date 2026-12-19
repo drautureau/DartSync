@@ -1,5 +1,7 @@
 # DartSync
 
+[![CI](https://github.com/drautureau/DartSync/actions/workflows/ci.yml/badge.svg)](https://github.com/drautureau/DartSync/actions/workflows/ci.yml)
+
 This template should help get you started developing with Vue 3 in Vite.
 
 ## Recommended IDE Setup
