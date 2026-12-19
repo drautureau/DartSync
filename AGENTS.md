@@ -10,6 +10,7 @@ Clickable dartboard web app. Vue 3 + TypeScript + Vite, rendered with HTML canva
 - `npm run build` – type-check, then `vite build` (output in `dist/`)
 - `npm run preview` – serve the built app
 - `npm test` – run Vitest unit tests (`src/**/__tests__/`)
+- `npm run coverage` – tests with v8 coverage; reports in `coverage/` (git-ignored), summary printed to the terminal
 
 ## Structure
 
