@@ -10,7 +10,7 @@ Clickable dartboard web app. Vue 3 + TypeScript + Vite, rendered with HTML canva
 - `npm run build` – type-check, then `vite build` (output in `dist/`)
 - `npm run preview` – serve the built app
 - `npm test` – run Vitest unit tests (`src/**/__tests__/`)
-- `npm run coverage` – tests with v8 coverage; reports in `coverage/` (git-ignored), summary printed to the terminal
+- `npm run coverage` – tests with v8 coverage; reports in `coverage/` (git-ignored), summary printed to the terminal. **Fails below 90%** statements/branches/functions/lines (`COVERAGE_MIN`, default 90, read by `vite.config.ts`; CI sets the same value in `.github/workflows/ci.yml`); CI runs it, so add tests with new code
 
 ## Structure
 

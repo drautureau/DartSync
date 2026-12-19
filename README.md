@@ -28,7 +28,7 @@ npm run dev
 |---|---|
 | `npm run dev` | Start the Vite dev server |
 | `npm test` | Run the Vitest unit tests |
-| `npm run coverage` | Run the tests with code coverage (HTML report in `coverage/`) |
+| `npm run coverage` | Run the tests with code coverage (HTML report in `coverage/`). Fails if any metric is below 90% |
 | `npm run type-check` | Type-check with `vue-tsc` |
 | `npm run build` | Type-check, then build for production into `dist/` |
 
