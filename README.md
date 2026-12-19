@@ -9,7 +9,10 @@ A clickable dartboard web app built with Vue 3, TypeScript and Vite. Click the b
 - Canvas-drawn dartboard with standard dimensions and sector order
 - Click to throw: scores singles, doubles, trebles, outer bull (25) and bullseye (50)
 - Hover highlights the segment under the cursor
-- Running score total and throw history
+- Two games, playable by clicking the board or with a Granboard:
+  - **501 double out**, 1 or 2 players. Finish exactly on a double (the bullseye counts). Going below zero, leaving 1, or finishing on a non-double is a bust and restores your score from the start of the turn
+  - **Cricket cut throat**, 1 to 4 players. Close 20, 19, 18, 17, 16, 15 and the bull with 3 marks each. Extra marks on a number you have closed give points to opponents who have not closed it. Lowest score wins once you have closed everything. Alone, you win by closing everything
+- Free play mode with a running score total and throw history
 - Granboard 3s connection over Web Bluetooth. Real hits are shown in the list and highlighted on the board, and the board's LEDs light the segment you hit
 
 ## Getting started
@@ -40,9 +43,11 @@ The Bluetooth protocol comes from the community-reverse-engineered [`granboard`]
 
 - `src/darts/geometry.ts`: board dimensions and the pure `hitTest` scoring function
 - `src/darts/drawBoard.ts`: canvas drawing
+- `src/darts/games/`: pure game rules (`x01.ts`, `cricket.ts`) behind `newGame` / `throwDart` in `index.ts`
 - `src/darts/useGranboard.ts` and `granboardAdapter.ts`: Granboard connection and hit conversion
 - `src/components/DartBoard.vue`: the clickable canvas component
-- `src/App.vue`: page with the board, score list and connection controls
+- `src/components/GameSetup.vue` and `GameScoreboard.vue`: game selection and the scoreboards
+- `src/App.vue`: page with the board, game panel and connection controls
 
 ## License
 
