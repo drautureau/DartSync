@@ -1,0 +1,30 @@
+# AGENTS.md
+
+Clickable dartboard web app. Vue 3 + TypeScript + Vite, rendered with HTML canvas.
+
+## Commands
+
+- `npm install` – install dependencies (Node `^22.18.0 || >=24.12.0`)
+- `npm run dev` – start Vite dev server
+- `npm run type-check` – `vue-tsc --build`
+- `npm run build` – type-check, then `vite build` (output in `dist/`)
+- `npm run preview` – serve the built app
+- `npm test` – run Vitest unit tests (`src/**/__tests__/`)
+
+## Structure
+
+- `src/main.ts` – app entry
+- `src/App.vue` – page: board, score list, total, reset
+- `src/components/DartBoard.vue` – canvas component; converts mouse position to board mm, emits `hit` (`DartHit`)
+- `src/darts/geometry.ts` – board dimensions (mm), sector order, pure `hitTest(x, y)` scoring
+- `src/darts/drawBoard.ts` – canvas drawing, origin at board center, units in mm
+- `dist/` – build output, do not edit
+
+## Conventions
+
+- Keep scoring logic in `src/darts/geometry.ts` as pure functions, with no Vue or DOM dependencies, so it is easy to test.
+- Coordinates: board center is (0,0), y grows downward, units are mm (standard 170 mm double outer radius, 225 mm including numbers).
+- Sector order clockwise from top: 20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5. Sector 20 is centered on top.
+- Use `<script setup lang="ts">` and typed `defineProps` / `defineEmits`.
+- Keep functions small and reuse existing helpers before adding new ones.
+- Run `npm run type-check` before finishing a change.
