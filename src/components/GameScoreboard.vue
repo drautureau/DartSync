@@ -11,13 +11,17 @@ const label = (n: number) => (n === 25 ? 'Bull' : String(n))
 
 <template>
   <section class="scoreboard">
-    <p class="status" aria-live="polite">
-      <template v-if="game.winner !== null">🏆 {{ game.players[game.winner]!.name }} wins!</template>
-      <template v-else>
+    <div v-if="game.winner !== null" class="winner" role="status">
+      <h2>🏆 {{ game.players[game.winner]!.name }} wins!</h2>
+      <p>🎉 {{ game.message }}</p>
+      <p class="over">Game over. Start a new game or restart to play again.</p>
+    </div>
+    <template v-else>
+      <p class="status" aria-live="polite">
         {{ game.players[game.current]!.name }} to throw — dart {{ game.dartsInTurn + 1 }}/{{ DARTS_PER_TURN }}
-      </template>
-    </p>
-    <p v-if="game.message && game.winner === null" class="message">{{ game.message }}</p>
+      </p>
+      <p v-if="game.message" class="message">{{ game.message }}</p>
+    </template>
 
     <table v-if="game.kind === 'x01'">
       <thead>
@@ -78,5 +82,22 @@ td {
 }
 .message {
   color: #c8102e;
+}
+.winner {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid #0b7a3b;
+  border-radius: 0.5rem;
+  background: #0b7a3b22;
+}
+.winner h2 {
+  margin: 0 0 0.25rem;
+}
+.winner p {
+  margin: 0.25rem 0;
+}
+.over {
+  opacity: 0.75;
+  font-size: 0.9em;
 }
 </style>

@@ -54,7 +54,7 @@ export function throwX01(state: X01State, hit: DartHit): X01State {
 
   const players = withPlayer(state.players, state.current, { remaining: left })
   if (left === 0) {
-    return { ...state, players, winner: state.current, dartsInTurn: state.dartsInTurn + 1, message: `${player.name} wins!` }
+    return { ...state, players, winner: state.current, dartsInTurn: state.dartsInTurn + 1, message: `Congratulations ${player.name}! You checked out on ${hit.label} and won the game!` }
   }
   if (state.dartsInTurn + 1 >= DARTS_PER_TURN) return endTurn(state, players, '')
   return { ...state, players, dartsInTurn: state.dartsInTurn + 1, message: '' }

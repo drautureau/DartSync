@@ -31,8 +31,24 @@ describe('GameScoreboard', () => {
     g = throwDart(g, dart('D20'))
     const w = mountGame(g)
     expect(w.text()).toContain('Ann wins!')
+    expect(w.text()).toContain('Congratulations Ann! You checked out on D20 and won the game!')
+    expect(w.text()).toContain('Game over')
+    expect(w.find('[role="status"]').exists()).toBe(true)
     expect(w.text()).not.toContain('to throw')
     expect(w.find('tr.active').exists()).toBe(false)
+  })
+
+  it('shows no winner banner while the game is running', () => {
+    const w = mountGame(newGame('x01', ['Ann']))
+    expect(w.find('.winner').exists()).toBe(false)
+    expect(w.text()).not.toContain('Game over')
+  })
+
+  it('shows the cricket congratulations banner', () => {
+    let g = newGame('cricket', ['Solo'])
+    for (const c of ['T20', 'T19', 'T18', 'T17', 'T16', 'T15', 'BULL', 'OB']) g = throwDart(g, dart(c))
+    const w = mountGame(g)
+    expect(w.find('.winner').text()).toContain('Congratulations Solo! You closed every number and won the game!')
   })
 
   it('shows cricket marks as symbols and the points against each player', () => {
