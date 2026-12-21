@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CRICKET_NUMBERS } from '../darts/games/cricket'
-import { DARTS_PER_TURN } from '../darts/games/x01'
+import { DARTS_PER_TURN } from '../darts/games/common'
 import type { GameState } from '../darts/games'
 
 defineProps<{ game: GameState }>()
