@@ -58,7 +58,7 @@ const { status, error, supported, connect, disconnect } = useGranboard(onBoardHi
     <aside>
       <section class="games">
         <template v-if="game">
-          <GameScoreboard :game="game" />
+          <GameScoreboard :game="game" @play-again="start(game.kind, game.players.map((p) => p.name))" />
           <button @click="start(game.kind, game.players.map((p) => p.name))">Restart</button>
           <button @click="quit">Quit game</button>
         </template>

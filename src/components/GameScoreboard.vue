@@ -4,6 +4,7 @@ import { DARTS_PER_TURN } from '../darts/games/x01'
 import type { GameState } from '../darts/games'
 
 defineProps<{ game: GameState }>()
+defineEmits<{ (e: 'play-again'): void }>()
 
 const MARKS = ['', '/', '✕', '⊗']
 const label = (n: number) => (n === 25 ? 'Bull' : String(n))
@@ -14,7 +15,8 @@ const label = (n: number) => (n === 25 ? 'Bull' : String(n))
     <div v-if="game.winner !== null" class="winner" role="status">
       <h2>🏆 {{ game.players[game.winner]!.name }} wins!</h2>
       <p>🎉 {{ game.message }}</p>
-      <p class="over">Game over. Start a new game or restart to play again.</p>
+      <p class="over">Game over.</p>
+      <button type="button" class="play-again" @click="$emit('play-again')">▶ Play again</button>
     </div>
     <template v-else>
       <p class="status" aria-live="polite">
@@ -95,6 +97,10 @@ td {
 }
 .winner p {
   margin: 0.25rem 0;
+}
+.play-again {
+  margin-top: 0.25rem;
+  font-weight: bold;
 }
 .over {
   opacity: 0.75;

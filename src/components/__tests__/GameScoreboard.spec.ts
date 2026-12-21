@@ -33,6 +33,7 @@ describe('GameScoreboard', () => {
     expect(w.text()).toContain('Ann wins!')
     expect(w.text()).toContain('Congratulations Ann! You checked out on D20 and won the game!')
     expect(w.text()).toContain('Game over')
+    expect(w.find('.winner button').text()).toContain('Play again')
     expect(w.find('[role="status"]').exists()).toBe(true)
     expect(w.text()).not.toContain('to throw')
     expect(w.find('tr.active').exists()).toBe(false)
@@ -42,6 +43,16 @@ describe('GameScoreboard', () => {
     const w = mountGame(newGame('x01', ['Ann']))
     expect(w.find('.winner').exists()).toBe(false)
     expect(w.text()).not.toContain('Game over')
+    expect(w.text()).not.toContain('Play again')
+  })
+
+  it('emits play-again when the button in the winner banner is clicked', async () => {
+    let g = newGame('x01', ['Ann'])
+    g = { ...g, players: [{ name: 'Ann', remaining: 40, turnStart: 40 }] } as typeof g
+    const w = mountGame(throwDart(g, dart('D20')))
+    expect(w.emitted('play-again')).toBeUndefined()
+    await w.find('.play-again').trigger('click')
+    expect(w.emitted('play-again')).toHaveLength(1)
   })
 
   it('shows the cricket congratulations banner', () => {
