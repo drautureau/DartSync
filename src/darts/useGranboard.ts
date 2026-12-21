@@ -4,14 +4,12 @@ import type { DartHit } from './geometry'
 import { toDartHit } from './granboardAdapter'
 import { bestEffort, hasWebBluetooth, messageOf, type BoardStatus } from './boardConnection'
 
-export type GranboardStatus = BoardStatus
-
 /**
  * Connect to a Granboard over Web Bluetooth (Chrome/Edge/Opera).
  * `connect` must be called from a user gesture such as a click.
  */
 export function useGranboard(onHit: (hit: DartHit) => void) {
-  const status = ref<GranboardStatus>('idle')
+  const status = ref<BoardStatus>('idle')
   const error = ref<string | null>(null)
   const supported = hasWebBluetooth()
   let board: GranboardClient | null = null

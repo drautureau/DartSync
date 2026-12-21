@@ -1,14 +1,14 @@
 import { SDB_DEVICE_NAME_PREFIX, SDB_NOTIFY_UUID, SDB_SERVICE_UUID, SdbDecoder, type SdbEvent } from './sdb'
 
 /** The small part of the Web Bluetooth API used here (no extra type package needed). */
-export interface BluetoothCharacteristicLike {
+interface BluetoothCharacteristicLike {
   value?: DataView | null
   startNotifications(): Promise<unknown>
   stopNotifications?(): Promise<unknown>
   addEventListener(type: 'characteristicvaluechanged', listener: (e: Event) => void): void
   removeEventListener(type: 'characteristicvaluechanged', listener: (e: Event) => void): void
 }
-export interface BluetoothDeviceLike {
+interface BluetoothDeviceLike {
   name?: string
   gatt?: {
     connected: boolean

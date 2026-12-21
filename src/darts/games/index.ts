@@ -26,5 +26,3 @@ export function throwDart(state: GameState, hit: DartHit): GameState {
 export function skipTurn(state: GameState): GameState {
   return state.kind === 'x01' ? skipTurnX01(state) : skipTurnCricket(state)
 }
-
-export type { CricketState, X01State }

@@ -1,11 +1,11 @@
 import { vi } from 'vitest'
 import { SECTORS } from '../darts/geometry'
 
-export const BOARD_SIZE = 600
+const BOARD_SIZE = 600
 const PX_PER_MM = BOARD_SIZE / 450
 
 /** Click coordinates for a point `r` mm from the center, `deg` degrees clockwise from the top. */
-export function boardPixel(deg: number, r: number) {
+function boardPixel(deg: number, r: number) {
   const a = (deg * Math.PI) / 180
   return { clientX: BOARD_SIZE / 2 + Math.sin(a) * r * PX_PER_MM, clientY: BOARD_SIZE / 2 - Math.cos(a) * r * PX_PER_MM }
 }
