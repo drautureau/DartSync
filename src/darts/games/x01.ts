@@ -40,6 +40,12 @@ function withPlayer(players: X01Player[], index: number, patch: Partial<X01Playe
   return players.map((p, i) => (i === index ? { ...p, ...patch } : p))
 }
 
+/** Give the rest of the turn away (darts that missed or bounced out). Never a bust, never scores. */
+export function skipTurnX01(state: X01State): X01State {
+  if (state.winner !== null) return state
+  return endTurn(state, state.players, '')
+}
+
 /** Apply one dart. Double out: a game must finish exactly on a double (the bullseye counts). */
 export function throwX01(state: X01State, hit: DartHit): X01State {
   if (state.winner !== null) return state

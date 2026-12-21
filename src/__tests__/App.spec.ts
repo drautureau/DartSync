@@ -11,6 +11,13 @@ const m = vi.hoisted(() => ({
 }))
 vi.mock('granboard', () => ({ connectWebBluetooth: m.connect }))
 
+const sdb = vi.hoisted(() => ({
+  eventCb: null as null | ((e: unknown) => void),
+  disconnectCb: null as null | (() => void),
+  connect: vi.fn(),
+}))
+vi.mock('../darts/sdbConnection', () => ({ connectSdb: sdb.connect }))
+
 let w: VueWrapper
 const mountApp = () => (w = mount(App, { attachTo: document.body }))
 const board = () => w.find('canvas')
@@ -29,6 +36,15 @@ beforeEach(() => {
   installCanvasMock()
   m.hitCb = null
   m.connect.mockReset()
+  sdb.eventCb = null
+  sdb.disconnectCb = null
+  sdb.connect.mockReset()
+  sdb.connect.mockImplementation(async () => ({
+    deviceName: 'SDB-BT',
+    onEvent: (cb: (e: unknown) => void) => ((sdb.eventCb = cb), () => {}),
+    onDisconnect: (cb: () => void) => ((sdb.disconnectCb = cb), () => {}),
+    disconnect: vi.fn(async () => {}),
+  }))
   m.connect.mockImplementation(async () => ({
     onHit: (cb: (h: unknown) => void) => ((m.hitCb = cb), () => {}),
     onDisconnect: (cb: () => void) => ((m.disconnectCb = cb), () => {}),
@@ -224,5 +240,141 @@ describe('App Granboard', () => {
     expect(button('Connect Granboard').exists()).toBe(true)
     await click(treble(20)) // the game keeps working with the mouse
     expect(w.text()).toContain('441')
+  })
+})
+
+const T20 = { ring: 'treble', sector: 20, multiplier: 3, score: 60, label: 'T20' }
+
+describe('App Next player', () => {
+  it('is offered only during a running game', async () => {
+    mountApp()
+    expect(w.findAll('button').some((b) => b.text().includes('Next player'))).toBe(false)
+    await startGame('x01', 2)
+    expect(button('Next player').exists()).toBe(true)
+  })
+
+  it('passes the turn, keeping the scores', async () => {
+    mountApp()
+    await startGame('x01', 2)
+    await click(treble(20))
+    await button('Next player').trigger('click')
+    expect(w.text()).toContain('Player 2 to throw — dart 1/3')
+    expect(w.text()).toContain('441')
+  })
+
+  it('disappears once the game is won', async () => {
+    mountApp()
+    await startGame('cricket')
+    for (const n of [20, 19, 18, 17, 16, 15]) await click(treble(n))
+    await click(bull())
+    await click(outerBull())
+    expect(w.findAll('button').some((b) => b.text().includes('Next player'))).toBe(false)
+  })
+
+  it('can be undone without removing a dart from the throw list', async () => {
+    mountApp()
+    await startGame('x01', 2)
+    await click(treble(20))
+    await button('Next player').trigger('click')
+    await button('Undo').trigger('click') // takes back the skip
+    expect(w.text()).toContain('Player 1 to throw — dart 2/3')
+    expect(listItems()).toEqual(['T20 — 60'])
+    await button('Undo').trigger('click') // takes back the dart
+    expect(listItems()).toEqual([])
+    expect(w.text()).toContain('501')
+  })
+
+  it('forgets earlier steps when a new game starts', async () => {
+    mountApp()
+    await startGame('x01', 2)
+    await button('Next player').trigger('click')
+    await button('Quit game').trigger('click')
+    await startGame('x01', 2)
+    expect(button('Undo').attributes('disabled')).toBeDefined()
+  })
+})
+
+describe('App Canaveral ED 900', () => {
+  const connect = async () => {
+    await button('Connect Canaveral ED 900').trigger('click')
+    await flushPromises()
+  }
+
+  it('connects and shows the status', async () => {
+    mountApp()
+    await connect()
+    expect(w.text()).toContain('Canaveral ED 900: connected')
+    expect(w.text()).toContain('Granboard: idle')
+    expect(button('Disconnect Canaveral ED 900').exists()).toBe(true)
+  })
+
+  it('feeds darts from the board into free play and into the game', async () => {
+    mountApp()
+    await connect()
+    sdb.eventCb!({ kind: 'dart', hit: T20 })
+    await flushPromises()
+    expect(listItems()).toEqual(['T20 — 60'])
+    await startGame('x01')
+    sdb.eventCb!({ kind: 'dart', hit: T20 })
+    await flushPromises()
+    expect(w.text()).toContain('441')
+  })
+
+  it('the board\'s next-player button passes the turn in a game', async () => {
+    mountApp()
+    await startGame('x01', 2)
+    await connect()
+    sdb.eventCb!({ kind: 'next-player' })
+    await flushPromises()
+    expect(w.text()).toContain('Player 2 to throw')
+  })
+
+  it('ignores the next-player button outside a game', async () => {
+    mountApp()
+    await connect()
+    sdb.eventCb!({ kind: 'next-player' })
+    await flushPromises()
+    expect(listItems()).toEqual([])
+  })
+
+  it('ignores repeated and invalid frames', async () => {
+    mountApp()
+    await connect()
+    sdb.eventCb!({ kind: 'ignored' })
+    sdb.eventCb!({ kind: 'invalid' })
+    await flushPromises()
+    expect(listItems()).toEqual([])
+  })
+
+  it('shows its own error without touching the Granboard panel', async () => {
+    sdb.connect.mockRejectedValueOnce(new Error('No Services matching UUID'))
+    mountApp()
+    await connect()
+    expect(w.findAll('.error')).toHaveLength(1)
+    expect(w.find('.error').text()).toBe('No Services matching UUID')
+    expect(w.text()).toContain('Granboard: idle')
+  })
+
+  it('offers to connect again after the board drops, and disconnects on request', async () => {
+    mountApp()
+    await connect()
+    sdb.disconnectCb!()
+    await flushPromises()
+    expect(w.text()).toContain('Canaveral ED 900: disconnected')
+    await connect()
+    await button('Disconnect Canaveral ED 900').trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('Canaveral ED 900: disconnected')
+  })
+
+  it('works together with a Granboard connected at the same time', async () => {
+    mountApp()
+    await button('Connect Granboard').trigger('click')
+    await connect()
+    await flushPromises()
+    m.hitCb!({ ring: 'double', number: 16, multiplier: 2, score: 32 })
+    sdb.eventCb!({ kind: 'dart', hit: T20 })
+    await flushPromises()
+    expect(listItems()).toEqual(['T20 — 60', 'D16 — 32'])
   })
 })

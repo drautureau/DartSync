@@ -13,6 +13,8 @@ A clickable dartboard web app built with Vue 3, TypeScript and Vite. Click the b
   - **501 double out**, 1 or 2 players. Finish exactly on a double (the bullseye counts). Going below zero, leaving 1, or finishing on a non-double is a bust and restores your score from the start of the turn
   - **Cricket cut throat**, 1 to 4 players. Close 20, 19, 18, 17, 16, 15 and the bull with 3 marks each. Extra marks on a number you have closed give points to opponents who have not closed it. Lowest score wins once you have closed everything. Alone, you win by closing everything
 - Free play mode with a running score total and throw history
+- **Next player** button (also on the Canaveral board) to give away the rest of a turn after darts that missed
+- Canaveral ED 900 connection over Web Bluetooth *(experimental, see below)*
 - Granboard 3s connection over Web Bluetooth. Real hits are shown in the list and highlighted on the board, and the board's LEDs light the segment you hit
 
 ## Getting started
@@ -40,12 +42,23 @@ npm run dev
 
 The Bluetooth protocol comes from the community-reverse-engineered [`granboard`](https://github.com/keenanlk/granboard-ble-codes) package (MIT). It is not an official Granboard library.
 
+## Connecting a Canaveral ED 900
+
+1. Wake the board (press the red **next player** button on its front) and open the app in Chrome, Edge or Opera.
+2. Click **Connect Canaveral ED 900** and choose the board, which shows up as `SDB-BT`, in the browser's pairing dialog. Close the Canaveral 900 phone app first, because a board talks to one device at a time.
+3. Throw. The board's red **next player** button passes the turn in a game.
+
+The board does not report darts that miss, so press **Next player** (on screen or on the board) after a turn with fewer than 3 darts on the board.
+
+This support is **experimental**. The Bluetooth format comes from what the community project [HomeDarts for Autodarts](https://github.com/Dennis-Otto/homedarts-for-autodarts) documents for boards of the SDBplay app, and it has not been verified here on a real ED 900. If a bed scores wrongly, please report which one.
+
 ## Project layout
 
 - `src/darts/geometry.ts`: board dimensions and the pure `hitTest` scoring function
 - `src/darts/drawBoard.ts`: canvas drawing
 - `src/darts/games/`: pure game rules (`x01.ts`, `cricket.ts`) behind `newGame` / `throwDart` in `index.ts`
 - `src/darts/useGranboard.ts` and `granboardAdapter.ts`: Granboard connection and hit conversion
+- `src/darts/sdb.ts`, `sdbConnection.ts` and `useCanaveral.ts`: Canaveral ED 900 (SDBplay protocol) decoder, Web Bluetooth client and connection logic
 - `src/components/DartBoard.vue`: the clickable canvas component
 - `src/components/GameSetup.vue` and `GameScoreboard.vue`: game selection and the scoreboards
 - `src/App.vue`: page with the board, game panel and connection controls

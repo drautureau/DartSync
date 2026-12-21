@@ -2,22 +2,9 @@ import { onBeforeUnmount, ref } from 'vue'
 import { connectWebBluetooth, type GranboardClient } from 'granboard'
 import type { DartHit } from './geometry'
 import { toDartHit } from './granboardAdapter'
+import { bestEffort, hasWebBluetooth, messageOf, type BoardStatus } from './boardConnection'
 
-export type GranboardStatus = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error'
-
-/** Message of anything thrown, including browser errors that are not `instanceof Error` (other realms). */
-function messageOf(e: unknown): string {
-  return e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : String(e)
-}
-
-/** Run a Bluetooth call whose failure must not break the game (LED feedback, closing a dead connection). */
-async function bestEffort(fn: () => unknown): Promise<void> {
-  try {
-    await fn()
-  } catch {
-    // ignored on purpose
-  }
-}
+export type GranboardStatus = BoardStatus
 
 /**
  * Connect to a Granboard over Web Bluetooth (Chrome/Edge/Opera).
@@ -26,7 +13,7 @@ async function bestEffort(fn: () => unknown): Promise<void> {
 export function useGranboard(onHit: (hit: DartHit) => void) {
   const status = ref<GranboardStatus>('idle')
   const error = ref<string | null>(null)
-  const supported = typeof navigator !== 'undefined' && 'bluetooth' in navigator
+  const supported = hasWebBluetooth()
   let board: GranboardClient | null = null
   let offHit: (() => void) | null = null
   let offDisconnect: (() => void) | null = null
