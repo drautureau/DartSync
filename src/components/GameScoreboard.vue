@@ -3,7 +3,7 @@ import { CRICKET_NUMBERS } from '../darts/games/cricket'
 import { DARTS_PER_TURN } from '../darts/games/common'
 import type { GameState } from '../darts/games'
 
-defineProps<{ game: GameState }>()
+withDefaults(defineProps<{ game: GameState; canPlayAgain?: boolean }>(), { canPlayAgain: true })
 defineEmits<{ (e: 'play-again'): void }>()
 
 const MARKS = ['', '/', '✕', '⊗']
@@ -16,7 +16,7 @@ const label = (n: number) => (n === 25 ? 'Bull' : String(n))
       <h2>🏆 {{ game.players[game.winner]!.name }} wins!</h2>
       <p>🎉 {{ game.message }}</p>
       <p class="over">Game over.</p>
-      <button type="button" class="play-again" @click="$emit('play-again')">▶ Play again</button>
+      <button type="button" class="play-again" :disabled="!canPlayAgain" @click="$emit('play-again')">▶ Play again</button>
     </div>
     <template v-else>
       <p class="status" aria-live="polite">

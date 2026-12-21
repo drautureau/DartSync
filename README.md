@@ -34,6 +34,12 @@ npm run dev
 | `npm run type-check` | Type-check with `vue-tsc` |
 | `npm run build` | Type-check, then build for production into `dist/` |
 
+## Starting a game needs a board
+
+A game (501 or cricket) can only be started, restarted or replayed while a board is connected, the Granboard or the Canaveral ED 900 (see below). Clicking the on-screen board in free play always works.
+
+**Development:** with `npm run dev` a game can be started with or without a board, so you can work on the games without hardware. A note on the page says "Development mode". A production build (`npm run build`, then `npm run preview`) always requires a board.
+
 ## Connecting a Granboard
 
 1. Switch the board on and open the app in Chrome, Edge or Opera. Firefox and Safari do not support Web Bluetooth.

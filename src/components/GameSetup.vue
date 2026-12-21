@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { GAMES, type GameKind } from '../darts/games'
 
+const props = withDefaults(defineProps<{ canStart?: boolean }>(), { canStart: true })
 const emit = defineEmits<{ (e: 'start', kind: GameKind, names: string[]): void }>()
 
 const kind = ref<GameKind>('x01')
@@ -18,6 +19,7 @@ watch(kind, () => {
 })
 
 function start() {
+  if (!props.canStart) return
   const list = names.value.slice(0, count.value).map((n, i) => n.trim() || `Player ${i + 1}`)
   emit('start', kind.value, list)
 }
@@ -41,7 +43,7 @@ function start() {
       Name {{ i }}
       <input v-model="names[i - 1]" maxlength="20" />
     </label>
-    <button type="submit">Start game</button>
+    <button type="submit" :disabled="!canStart">Start game</button>
   </form>
 </template>
 

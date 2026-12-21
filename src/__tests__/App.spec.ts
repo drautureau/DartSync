@@ -56,6 +56,7 @@ beforeEach(() => {
 
 afterEach(() => {
   w.unmount()
+  vi.unstubAllEnvs()
   Reflect.deleteProperty(navigator, 'bluetooth')
 })
 
@@ -376,5 +377,153 @@ describe('App Canaveral ED 900', () => {
     sdb.eventCb!({ kind: 'dart', hit: T20 })
     await flushPromises()
     expect(listItems()).toEqual(['T20 — 60', 'D16 — 32'])
+  })
+})
+
+describe('App board requirement', () => {
+  const hint = 'Connect a board (Granboard or Canaveral ED 900) to start a game.'
+  const newGame = () => button('New game')
+  const connectGranboard = async () => {
+    await button('Connect Granboard').trigger('click')
+    await flushPromises()
+  }
+  const connectCanaveral = async () => {
+    await button('Connect Canaveral ED 900').trigger('click')
+    await flushPromises()
+  }
+  const dropGranboard = async () => {
+    m.disconnectCb!()
+    await flushPromises()
+  }
+  const winCricket = async () => {
+    for (const n of [20, 19, 18, 17, 16, 15]) await click(treble(n))
+    await click(bull())
+    await click(outerBull())
+  }
+
+  // Vitest runs as a development build, where games need no board; these tests check a production build.
+  beforeEach(() => vi.stubEnv('DEV', false))
+
+  it('does not let a game start without a board, and says why', () => {
+    mountApp()
+    expect(newGame().attributes('disabled')).toBeDefined()
+    expect(w.find('.hint').text()).toBe(hint)
+    expect(w.find('.dev-note').exists()).toBe(false)
+  })
+
+  it('still allows free play without a board', async () => {
+    mountApp()
+    await click(treble(20))
+    expect(listItems()).toEqual(['T20 — 60'])
+  })
+
+  it('allows a game once a Granboard is connected', async () => {
+    mountApp()
+    await connectGranboard()
+    expect(newGame().attributes('disabled')).toBeUndefined()
+    expect(w.find('.hint').exists()).toBe(false)
+    await startGame('x01')
+    expect(w.text()).toContain('Player 1 to throw')
+  })
+
+  it('allows a game once a Canaveral ED 900 is connected', async () => {
+    mountApp()
+    await connectCanaveral()
+    expect(newGame().attributes('disabled')).toBeUndefined()
+    await startGame('cricket')
+    expect(w.text()).toContain('Player 1 to throw')
+  })
+
+  it('is not satisfied while a board is still connecting or after it failed', async () => {
+    m.connect.mockReturnValueOnce(new Promise(() => {}))
+    sdb.connect.mockRejectedValueOnce(new Error('No Services matching UUID'))
+    mountApp()
+    await button('Connect Granboard').trigger('click')
+    await connectCanaveral()
+    expect(newGame().attributes('disabled')).toBeDefined()
+    expect(w.find('.hint').exists()).toBe(true)
+  })
+
+  it('blocks starting from an open setup form when the board drops', async () => {
+    mountApp()
+    await connectGranboard()
+    await newGame().trigger('click')
+    await dropGranboard()
+    expect(w.find('form button[type="submit"]').attributes('disabled')).toBeDefined()
+    expect(w.find('.hint').exists()).toBe(true)
+    await w.find('form').trigger('submit') // even a keyboard submit must not start a game
+    expect(w.find('.scoreboard').exists()).toBe(false)
+  })
+
+  it('keeps a running game going when the board drops, but blocks Restart', async () => {
+    mountApp()
+    await connectGranboard()
+    await startGame('x01')
+    await dropGranboard()
+    expect(button('Restart').attributes('disabled')).toBeDefined()
+    expect(w.find('.hint').exists()).toBe(true)
+    await click(treble(20)) // the game itself continues with the mouse
+    expect(w.text()).toContain('441')
+  })
+
+  it('blocks Play again without a board and allows it again after reconnecting', async () => {
+    mountApp()
+    await connectGranboard()
+    await startGame('cricket')
+    await winCricket()
+    await dropGranboard()
+    expect(w.find('.play-again').attributes('disabled')).toBeDefined()
+    await w.find('.play-again').trigger('click')
+    expect(w.find('.winner').exists()).toBe(true) // still the finished game
+    await connectGranboard()
+    expect(w.find('.play-again').attributes('disabled')).toBeUndefined()
+    await w.find('.play-again').trigger('click')
+    expect(w.find('.winner').exists()).toBe(false)
+  })
+})
+
+describe('App in development (npm run dev)', () => {
+  const newGame = () => button('New game')
+
+  it('lets a game start without a board, and says so', async () => {
+    mountApp()
+    expect(newGame().attributes('disabled')).toBeUndefined()
+    expect(w.find('.hint').exists()).toBe(false)
+    expect(w.find('.dev-note').text()).toContain('Development mode')
+    await startGame('x01', 2)
+    expect(w.text()).toContain('Player 1 to throw')
+  })
+
+  it('lets a game start with a board connected too', async () => {
+    mountApp()
+    await button('Connect Granboard').trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('Granboard: connected')
+    await startGame('cricket')
+    expect(w.text()).toContain('Player 1 to throw')
+    m.hitCb!({ ring: 'triple', number: 20, multiplier: 3, score: 60 })
+    await flushPromises()
+    expect(listItems()).toEqual(['T20 — 60'])
+  })
+
+  it('allows Restart and Play again without a board', async () => {
+    mountApp()
+    await startGame('cricket')
+    for (const n of [20, 19, 18, 17, 16, 15]) await click(treble(n))
+    await click(bull())
+    await click(outerBull())
+    expect(w.find('.play-again').attributes('disabled')).toBeUndefined()
+    await w.find('.play-again').trigger('click')
+    expect(button('Restart').attributes('disabled')).toBeUndefined()
+  })
+
+  it('does not depend on anything in the URL', async () => {
+    window.history.replaceState(null, '', '/?testing=0')
+    try {
+      mountApp()
+      expect(newGame().attributes('disabled')).toBeUndefined()
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
   })
 })

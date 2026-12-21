@@ -7,6 +7,7 @@ import GameSetup from './components/GameSetup.vue'
 import { newGame, skipTurn, throwDart, type GameKind, type GameState } from './darts/games'
 import { canUndo, record, startHistory, undo, type History } from './darts/games/history'
 import type { DartHit } from './darts/geometry'
+import { BOARD_REQUIRED_MESSAGE, canStartGame } from './darts/boardRequirement'
 import { useCanaveral } from './darts/useCanaveral'
 import { useGranboard } from './darts/useGranboard'
 
@@ -52,6 +53,7 @@ function onBoardHit(hit: DartHit) {
 }
 
 function start(kind: GameKind, names: string[]) {
+  if (!canStart.value) return
   history.value = startHistory(newGame(kind, names))
   hits.value = []
   steps.value = []
@@ -66,6 +68,10 @@ function quit() {
 
 const granboard = useGranboard(onBoardHit)
 const canaveral = useCanaveral({ onHit: onBoardHit, onNextPlayer: nextPlayer })
+
+/** A game needs a connected board. `npm run dev` (and only it) lets games start with or without one. */
+const developmentBypass = import.meta.env.DEV
+const canStart = computed(() => canStartGame([granboard.status.value, canaveral.status.value], developmentBypass))
 </script>
 
 <template>
@@ -74,16 +80,22 @@ const canaveral = useCanaveral({ onHit: onBoardHit, onNextPlayer: nextPlayer })
     <aside>
       <section class="games">
         <template v-if="game">
-          <GameScoreboard :game="game" @play-again="start(game.kind, game.players.map((p) => p.name))" />
+          <GameScoreboard
+            :game="game"
+            :can-play-again="canStart"
+            @play-again="start(game.kind, game.players.map((p) => p.name))"
+          />
           <button v-if="canSkip" @click="nextPlayer">⏭ Next player</button>
-          <button @click="start(game.kind, game.players.map((p) => p.name))">Restart</button>
+          <button :disabled="!canStart" @click="start(game.kind, game.players.map((p) => p.name))">Restart</button>
           <button @click="quit">Quit game</button>
         </template>
         <template v-else>
-          <GameSetup v-if="showSetup" @start="start" />
-          <button v-else @click="showSetup = true">New game</button>
+          <GameSetup v-if="showSetup" :can-start="canStart" @start="start" />
+          <button v-else :disabled="!canStart" @click="showSetup = true">New game</button>
           <h2>Free play: {{ total }}</h2>
         </template>
+        <p v-if="!canStart" class="hint" role="status">{{ BOARD_REQUIRED_MESSAGE }}</p>
+        <p v-if="developmentBypass" class="dev-note">Development mode: games can start without a board.</p>
       </section>
       <BoardConnection
         name="Granboard"
@@ -126,5 +138,12 @@ ol {
 }
 button {
   margin-right: 0.5rem;
+}
+.hint {
+  color: #c8102e;
+}
+.dev-note {
+  font-size: 0.85em;
+  opacity: 0.75;
 }
 </style>
