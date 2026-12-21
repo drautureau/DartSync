@@ -41,7 +41,6 @@ function nextPlayer() {
 
 /** Take back the last step: restores the game state and, for a dart, removes it from the throw list. */
 function undoLast() {
-  if (!undoable.value) return
   if (history.value) history.value = undo(history.value)
   if (!history.value || steps.value.pop() === 'dart') hits.value.shift()
   lastBoardHit.value = null

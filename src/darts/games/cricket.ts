@@ -5,7 +5,7 @@ import { afterDart, declareWinner, isOver, newGameBase, passTurn, type GameBase 
 export const CRICKET_NUMBERS = [20, 19, 18, 17, 16, 15, 25] as const
 const CLOSED = 3
 
-export interface CricketPlayer {
+interface CricketPlayer {
   name: string
   /** Marks per number, capped at 3 (closed). */
   marks: Record<number, number>

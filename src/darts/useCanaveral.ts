@@ -3,7 +3,7 @@ import type { DartHit } from './geometry'
 import { bestEffort, hasWebBluetooth, messageOf, type BoardStatus } from './boardConnection'
 import { connectSdb, type SdbClient } from './sdbConnection'
 
-export interface CanaveralHandlers {
+interface CanaveralHandlers {
   onHit: (hit: DartHit) => void
   /** The board's red "next player" button was pressed. */
   onNextPlayer: () => void

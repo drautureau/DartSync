@@ -1,7 +1,7 @@
 import type { DartHit } from '../geometry'
 import { afterDart, currentPlayer, declareWinner, isOver, newGameBase, passTurn, type GameBase } from './common'
 
-export interface X01Player {
+interface X01Player {
   name: string
   remaining: number
   /** Remaining score at the start of the current turn, restored on a bust. */
@@ -12,7 +12,7 @@ export interface X01State extends GameBase<X01Player> {
   kind: 'x01'
 }
 
-export const X01_START = 501
+const X01_START = 501
 
 export function createX01(names: string[], start = X01_START): X01State {
   return { kind: 'x01', ...newGameBase(names.map((name) => ({ name, remaining: start, turnStart: start }))) }
