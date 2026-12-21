@@ -124,6 +124,34 @@ describe('App cricket', () => {
     expect(listItems()).toEqual([])
   })
 
+  it('plays again with the same game and players from the winner banner', async () => {
+    mountApp()
+    await startGame('cricket')
+    expect(w.find('.play-again').exists()).toBe(false) // only offered once the game is over
+    for (const n of [20, 19, 18, 17, 16, 15]) await click(treble(n))
+    await click(bull())
+    await click(outerBull())
+    await w.find('.winner .play-again').trigger('click')
+    expect(w.find('.winner').exists()).toBe(false)
+    expect(w.text()).toContain('Player 1 to throw — dart 1/3')
+    expect(listItems()).toEqual([])
+    await click(treble(20)) // the new game accepts darts
+    expect(listItems()).toEqual(['T20 — 60'])
+  })
+
+  it('keeps the player names when playing again', async () => {
+    mountApp()
+    await button('New game').trigger('click')
+    await w.findAll('select')[0]!.setValue('cricket')
+    await w.find('input').setValue('Ann')
+    await w.find('form').trigger('submit')
+    for (const n of [20, 19, 18, 17, 16, 15]) await click(treble(n))
+    await click(bull())
+    await click(outerBull())
+    await w.find('.play-again').trigger('click')
+    expect(w.text()).toContain('Ann to throw')
+  })
+
   it('counts a miss as a dart', async () => {
     mountApp()
     await startGame('cricket', 2)
