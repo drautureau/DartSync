@@ -18,6 +18,7 @@ Clickable dartboard web app. Vue 3 + TypeScript + Vite, rendered with HTML canva
 - `src/App.vue` – page: board, score list, total, reset
 - `src/components/DartBoard.vue` – canvas component; converts mouse position to board mm, emits `hit` (`DartHit`)
 - `src/darts/geometry.ts` – board dimensions (mm), sector order, pure `hitTest(x, y)` scoring
+- `src/darts/games/common.ts` – behaviour shared by every game: `DARTS_PER_TURN`, the `GameBase` state fields, `newGameBase`, `passTurn`, `afterDart`, `declareWinner`, `isOver`, `currentPlayer`. New games must reuse these and keep only their own rules in their module
 - `src/darts/games/` – pure game engines: `x01.ts` (501 double out, 1-2 players), `cricket.ts` (cut throat, 1-4 players), `index.ts` (`newGame`, `throwDart`, `GAMES` limits). States are immutable; every dart is `throwDart(state, hit) -> state`
 - `src/components/GameSetup.vue`, `GameScoreboard.vue` – game selection and scoreboards
 - `src/darts/sdb.ts` (pure frame decoder), `sdbConnection.ts` (Web Bluetooth client, takes the bluetooth object as a parameter so tests can fake it), `useCanaveral.ts` – Canaveral ED 900 / SDBplay boards. Protocol is experimental (from the HomeDarts for Autodarts project), unverified on hardware. `boardConnection.ts` holds the status type and error helpers shared with `useGranboard.ts`

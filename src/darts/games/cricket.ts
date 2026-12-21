@@ -1,5 +1,5 @@
 import type { DartHit } from '../geometry'
-import { DARTS_PER_TURN } from './x01'
+import { afterDart, declareWinner, isOver, newGameBase, passTurn, type GameBase } from './common'
 
 /** Numbers in play; 25 is the bull. */
 export const CRICKET_NUMBERS = [20, 19, 18, 17, 16, 15, 25] as const
@@ -13,28 +13,17 @@ export interface CricketPlayer {
   score: number
 }
 
-export interface CricketState {
+export interface CricketState extends GameBase<CricketPlayer> {
   kind: 'cricket'
-  players: CricketPlayer[]
-  current: number
-  dartsInTurn: number
-  winner: number | null
-  message: string
 }
 
 export function createCricket(names: string[]): CricketState {
-  return {
-    kind: 'cricket',
-    players: names.map((name) => ({
-      name,
-      marks: Object.fromEntries(CRICKET_NUMBERS.map((n) => [n, 0])),
-      score: 0,
-    })),
-    current: 0,
-    dartsInTurn: 0,
-    winner: null,
-    message: '',
-  }
+  const players = names.map((name) => ({
+    name,
+    marks: Object.fromEntries(CRICKET_NUMBERS.map((n) => [n, 0])),
+    score: 0,
+  }))
+  return { kind: 'cricket', ...newGameBase(players) }
 }
 
 const allClosed = (p: CricketPlayer) => CRICKET_NUMBERS.every((n) => p.marks[n] === CLOSED)
@@ -71,20 +60,12 @@ function congratulations(players: CricketPlayer[], index: number): string {
 
 /** Give the rest of the turn away (darts that missed or bounced out). */
 export function skipTurnCricket(state: CricketState): CricketState {
-  if (state.winner !== null) return state
-  return { ...state, current: (state.current + 1) % state.players.length, dartsInTurn: 0, message: '' }
+  return isOver(state) ? state : passTurn(state)
 }
 
 export function throwCricket(state: CricketState, hit: DartHit): CricketState {
-  if (state.winner !== null) return state
+  if (isOver(state)) return state
   const players = applyHit(state.players, state.current, hit)
-  const name = players[state.current]!.name
-
-  if (hasWon(players, state.current)) {
-    return { ...state, players, winner: state.current, dartsInTurn: state.dartsInTurn + 1, message: congratulations(players, state.current) }
-  }
-  if (state.dartsInTurn + 1 >= DARTS_PER_TURN) {
-    return { ...state, players, current: (state.current + 1) % players.length, dartsInTurn: 0, message: '' }
-  }
-  return { ...state, players, dartsInTurn: state.dartsInTurn + 1, message: '' }
+  if (hasWon(players, state.current)) return declareWinner(state, players, congratulations(players, state.current))
+  return afterDart(state, players)
 }
