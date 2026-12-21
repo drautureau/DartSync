@@ -69,6 +69,12 @@ function congratulations(players: CricketPlayer[], index: number): string {
   return `Congratulations ${name}! You closed every number with the lowest score (${score}) and won the game!`
 }
 
+/** Give the rest of the turn away (darts that missed or bounced out). */
+export function skipTurnCricket(state: CricketState): CricketState {
+  if (state.winner !== null) return state
+  return { ...state, current: (state.current + 1) % state.players.length, dartsInTurn: 0, message: '' }
+}
+
 export function throwCricket(state: CricketState, hit: DartHit): CricketState {
   if (state.winner !== null) return state
   const players = applyHit(state.players, state.current, hit)

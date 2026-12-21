@@ -1,6 +1,6 @@
 import type { DartHit } from '../geometry'
-import { createCricket, throwCricket, type CricketState } from './cricket'
-import { createX01, throwX01, type X01State } from './x01'
+import { createCricket, skipTurnCricket, throwCricket, type CricketState } from './cricket'
+import { createX01, skipTurnX01, throwX01, type X01State } from './x01'
 
 export type GameKind = 'x01' | 'cricket'
 export type GameState = X01State | CricketState
@@ -20,6 +20,11 @@ export function newGame(kind: GameKind, names: string[]): GameState {
 
 export function throwDart(state: GameState, hit: DartHit): GameState {
   return state.kind === 'x01' ? throwX01(state, hit) : throwCricket(state, hit)
+}
+
+/** The player gives the rest of their turn away, e.g. after darts that missed the board. */
+export function skipTurn(state: GameState): GameState {
+  return state.kind === 'x01' ? skipTurnX01(state) : skipTurnCricket(state)
 }
 
 export type { CricketState, X01State }
