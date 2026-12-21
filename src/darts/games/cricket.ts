@@ -63,13 +63,19 @@ function applyHit(players: CricketPlayer[], index: number, hit: DartHit): Cricke
   })
 }
 
+function congratulations(players: CricketPlayer[], index: number): string {
+  const { name, score } = players[index]!
+  if (players.length === 1) return `Congratulations ${name}! You closed every number and won the game!`
+  return `Congratulations ${name}! You closed every number with the lowest score (${score}) and won the game!`
+}
+
 export function throwCricket(state: CricketState, hit: DartHit): CricketState {
   if (state.winner !== null) return state
   const players = applyHit(state.players, state.current, hit)
   const name = players[state.current]!.name
 
   if (hasWon(players, state.current)) {
-    return { ...state, players, winner: state.current, dartsInTurn: state.dartsInTurn + 1, message: `${name} wins!` }
+    return { ...state, players, winner: state.current, dartsInTurn: state.dartsInTurn + 1, message: congratulations(players, state.current) }
   }
   if (state.dartsInTurn + 1 >= DARTS_PER_TURN) {
     return { ...state, players, current: (state.current + 1) % players.length, dartsInTurn: 0, message: '' }

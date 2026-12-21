@@ -101,11 +101,27 @@ describe('App cricket', () => {
     await click(bull())
     await click(outerBull())
     expect(w.text()).toContain('Player 1 wins!')
+    expect(w.find('.winner').text()).toContain('Congratulations Player 1!')
+    expect(w.text()).toContain('Game over')
     const count = listItems().length
     await click(treble(20))
     expect(listItems()).toHaveLength(count)
     await button('Undo').trigger('click') // take back the winning dart
     expect(w.text()).not.toContain('wins!')
+    expect(w.find('.winner').exists()).toBe(false)
+  })
+
+  it('starts a fresh game from the congratulations screen with Restart', async () => {
+    mountApp()
+    await startGame('cricket')
+    for (const n of [20, 19, 18, 17, 16, 15]) await click(treble(n))
+    await click(bull())
+    await click(outerBull())
+    expect(w.find('.winner').exists()).toBe(true)
+    await button('Restart').trigger('click')
+    expect(w.find('.winner').exists()).toBe(false)
+    expect(w.text()).toContain('Player 1 to throw — dart 1/3')
+    expect(listItems()).toEqual([])
   })
 
   it('counts a miss as a dart', async () => {

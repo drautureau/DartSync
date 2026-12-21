@@ -50,7 +50,7 @@ describe('501 edge cases', () => {
       let s = x01(createX01(['A', 'B'], 40), 'M', 'M', 'M')
       s = x01(s, 'D20')
       expect(s.winner).toBe(1)
-      expect(s.message).toBe('B wins!')
+      expect(s.message).toBe('Congratulations B! You checked out on D20 and won the game!')
     })
 
     it('checks out the 170 maximum finish: T20, T20, BULL', () => {
@@ -274,5 +274,43 @@ describe('cricket edge cases', () => {
     const after = throwCricket(before, dart('M'))
     expect(after.dartsInTurn).toBe(1)
     expect(after.players).toEqual(before.players)
+  })
+})
+
+describe('congratulations message', () => {
+  it('501: names the winner and the finishing dart', () => {
+    expect(x01(createX01(['Ann', 'Bob'], 40), 'D20').message).toBe(
+      'Congratulations Ann! You checked out on D20 and won the game!',
+    )
+  })
+
+  it('501: mentions the bullseye when it is the finish', () => {
+    expect(x01(createX01(['Ann'], 50), 'BULL').message).toContain('checked out on Bullseye')
+  })
+
+  it('501: has no congratulations while the game is running or after a bust', () => {
+    expect(x01(createX01(['Ann', 'Bob'], 40), 'S10').message).toBe('')
+    expect(x01(createX01(['Ann', 'Bob'], 40), 'T20').message).toMatch(/^Bust!/)
+  })
+
+  it('cricket solo: congratulates for closing every number', () => {
+    const s = openCricket(['Solo'], (g) => allClosedExcept(g, 0, 20))
+    expect(cricket(s, 'T20').message).toBe('Congratulations Solo! You closed every number and won the game!')
+  })
+
+  it('cricket with rivals: includes the winning score', () => {
+    const s = openCricket(['Ann', 'Bob'], (g) => {
+      allClosedExcept(g, 0, 20)
+      g.players[0]!.score = 15
+      g.players[1]!.score = 40
+    })
+    expect(cricket(s, 'T20').message).toBe(
+      'Congratulations Ann! You closed every number with the lowest score (15) and won the game!',
+    )
+  })
+
+  it('keeps the winning message when later darts are ignored', () => {
+    const won = x01(createX01(['Ann'], 40), 'D20')
+    expect(x01(won, 'T20').message).toBe(won.message)
   })
 })
