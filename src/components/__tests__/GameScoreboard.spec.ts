@@ -39,6 +39,15 @@ describe('GameScoreboard', () => {
     expect(w.find('tr.active').exists()).toBe(false)
   })
 
+  it('disables Play again when it is not allowed, and enables it by default', () => {
+    let g = newGame('x01', ['Ann'])
+    g = { ...g, players: [{ name: 'Ann', remaining: 40, turnStart: 40 }] } as typeof g
+    const won = throwDart(g, dart('D20'))
+    expect(mountGame(won).find('.play-again').attributes('disabled')).toBeUndefined()
+    const blocked = mount(GameScoreboard, { props: { game: won, canPlayAgain: false } })
+    expect(blocked.find('.play-again').attributes('disabled')).toBeDefined()
+  })
+
   it('shows no winner banner while the game is running', () => {
     const w = mountGame(newGame('x01', ['Ann']))
     expect(w.find('.winner').exists()).toBe(false)

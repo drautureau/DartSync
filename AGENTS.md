@@ -24,6 +24,7 @@ Clickable dartboard web app. Vue 3 + TypeScript + Vite, rendered with HTML canva
 - `src/darts/sdb.ts` (pure frame decoder), `sdbConnection.ts` (Web Bluetooth client, takes the bluetooth object as a parameter so tests can fake it), `useCanaveral.ts` – Canaveral ED 900 / SDBplay boards. Protocol is experimental (from the HomeDarts for Autodarts project), unverified on hardware. `boardConnection.ts` holds the status type and error helpers shared with `useGranboard.ts`
 - `src/components/BoardConnection.vue` – connect/disconnect panel used for each board
 - `skipTurn` in `src/darts/games` – gives the rest of a turn away; the ED 900 does not report misses
+- `src/darts/boardRequirement.ts` – a game can only start with a connected board (`canStartGame`); `npm run dev` bypasses it (`import.meta.env.DEV` in App.vue): games start with or without a board there, production builds always require one. Vitest counts as dev, so App tests that check the requirement use `vi.stubEnv('DEV', false)`
 - `src/darts/drawBoard.ts` – canvas drawing, origin at board center, units in mm
 - `dist/` – build output, do not edit
 

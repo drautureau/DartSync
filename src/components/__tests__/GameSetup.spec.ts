@@ -10,6 +10,17 @@ describe('GameSetup', () => {
     expect(w.emitted('start')![0]).toEqual(['x01', ['Player 1']])
   })
 
+  it('disables Start game and starts nothing when canStart is false', async () => {
+    const w = mount(GameSetup, { props: { canStart: false } })
+    expect(w.find('button[type="submit"]').attributes('disabled')).toBeDefined()
+    await w.find('form').trigger('submit')
+    expect(w.emitted('start')).toBeUndefined()
+  })
+
+  it('enables Start game by default', () => {
+    expect(mount(GameSetup).find('button[type="submit"]').attributes('disabled')).toBeUndefined()
+  })
+
   it('offers only 1-2 players for 501 and 1-4 for cricket', async () => {
     const w = mount(GameSetup)
     const players = () => w.findAll('select')[1]!.findAll('option').map((o) => o.text())
