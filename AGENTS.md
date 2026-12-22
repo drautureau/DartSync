@@ -21,8 +21,9 @@ Clickable dartboard web app. Vue 3 + TypeScript + Vite, rendered with HTML canva
 - `src/darts/games/common.ts` – behaviour shared by every game: `DARTS_PER_TURN`, the `GameBase` state fields, `newGameBase`, `passTurn`, `afterDart`, `declareWinner`, `isOver`, `currentPlayer`. New games must reuse these and keep only their own rules in their module
 - `src/darts/games/` – pure game engines: `x01.ts` (501 double out, 1-2 players), `cricket.ts` (cut throat, 1-4 players), `index.ts` (`newGame`, `throwDart`, `GAMES` limits). States are immutable; every dart is `throwDart(state, hit) -> state`
 - `src/components/GameSetup.vue`, `GameScoreboard.vue` – game selection and scoreboards
-- `src/darts/sdb.ts` (pure frame decoder), `sdbConnection.ts` (Web Bluetooth client, takes the bluetooth object as a parameter so tests can fake it), `useCanaveral.ts` – Canaveral ED 900 / SDBplay boards. Protocol is experimental (from the HomeDarts for Autodarts project), unverified on hardware. `boardConnection.ts` holds the status type and error helpers shared with `useGranboard.ts`
-- `src/components/BoardConnection.vue` – connect/disconnect panel used for each board
+- `src/darts/sdb.ts` (pure frame decoder), `sdbConnection.ts` (Web Bluetooth client, takes the bluetooth object as a parameter so tests can fake it) – Canaveral ED 900 / SDBplay boards. Protocol is experimental (from the HomeDarts for Autodarts project), unverified on hardware. `boardConnection.ts` holds the status type and error helpers shared with `useBoard.ts`
+- `src/darts/useBoard.ts` – the single "Connect board" flow: one Web Bluetooth picker (Granboard service or name prefix `SDB`), routes by device name to the Granboard or SDB driver; dependencies are injectable for tests
+- `src/components/BoardConnection.vue` – the one connect/disconnect panel
 - `skipTurn` in `src/darts/games` – gives the rest of a turn away; the ED 900 does not report misses
 - `src/darts/boardRequirement.ts` – a game can only start with a connected board (`canStartGame`); `npm run dev` bypasses it (`import.meta.env.DEV` in App.vue): games start with or without a board there, production builds always require one. Vitest counts as dev, so App tests that check the requirement use `vi.stubEnv('DEV', false)`
 - `src/darts/drawBoard.ts` – canvas drawing, origin at board center, units in mm

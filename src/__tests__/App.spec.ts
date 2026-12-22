@@ -9,7 +9,10 @@ const m = vi.hoisted(() => ({
   disconnectCb: null as null | (() => void),
   connect: vi.fn(),
 }))
-vi.mock('granboard', () => ({ connectWebBluetooth: m.connect }))
+vi.mock('granboard', async (original) => ({
+  ...(await original<typeof import('granboard')>()),
+  connectWebBluetooth: m.connect,
+}))
 
 const sdb = vi.hoisted(() => ({
   eventCb: null as null | ((e: unknown) => void),
@@ -17,6 +20,9 @@ const sdb = vi.hoisted(() => ({
   connect: vi.fn(),
 }))
 vi.mock('../darts/sdbConnection', () => ({ connectSdb: sdb.connect }))
+
+/** The device the (fake) browser picker returns: connecting routes by its name. */
+const picker = vi.hoisted(() => ({ device: { name: 'GRANBOARD' } as { name: string }, requestDevice: vi.fn() }))
 
 let w: VueWrapper
 const mountApp = () => (w = mount(App, { attachTo: document.body }))
@@ -51,7 +57,9 @@ beforeEach(() => {
     highlightHit: vi.fn(),
     disconnect: vi.fn(async () => {}),
   }))
-  Object.defineProperty(navigator, 'bluetooth', { value: {}, configurable: true })
+  picker.device = { name: 'GRANBOARD' }
+  picker.requestDevice.mockReset().mockImplementation(async () => picker.device)
+  Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: picker.requestDevice }, configurable: true })
 })
 
 afterEach(() => {
@@ -179,6 +187,15 @@ describe('App cricket', () => {
 })
 
 describe('App Granboard', () => {
+  it('opens one picker and shows the board name', async () => {
+    mountApp()
+    await button('Connect board').trigger('click')
+    await flushPromises()
+    expect(picker.requestDevice).toHaveBeenCalledTimes(1)
+    expect(w.text()).toContain('Board: connected (Granboard)')
+    expect(button('Disconnect Granboard').exists()).toBe(true)
+  })
+
   it('shows a hint when Web Bluetooth is unavailable', () => {
     Reflect.deleteProperty(navigator, 'bluetooth')
     mountApp()
@@ -188,7 +205,7 @@ describe('App Granboard', () => {
   it('connects, feeds throws into the game and disconnects', async () => {
     mountApp()
     await startGame('x01')
-    await button('Connect Granboard').trigger('click')
+    await button('Connect board').trigger('click')
     await flushPromises()
     expect(w.text()).toContain('connected')
     m.hitCb!({ ring: 'triple', number: 20, multiplier: 3, score: 60 })
@@ -204,7 +221,7 @@ describe('App Granboard', () => {
   it('shows a connection error', async () => {
     m.connect.mockRejectedValueOnce(new Error('Pairing cancelled'))
     mountApp()
-    await button('Connect Granboard').trigger('click')
+    await button('Connect board').trigger('click')
     await flushPromises()
     expect(w.find('.error').text()).toBe('Pairing cancelled')
   })
@@ -212,19 +229,19 @@ describe('App Granboard', () => {
   it('disables the connect button while connecting', async () => {
     m.connect.mockReturnValueOnce(new Promise(() => {})) // never settles
     mountApp()
-    await button('Connect Granboard').trigger('click')
+    await button('Connect board').trigger('click')
     expect(w.text()).toContain('connecting')
-    expect(button('Connect Granboard').attributes('disabled')).toBeDefined()
+    expect(button('Connect board').attributes('disabled')).toBeDefined()
   })
 
   it('offers to connect again after an error, and clears the error on success', async () => {
     m.connect.mockRejectedValueOnce(new Error('Pairing cancelled'))
     mountApp()
-    await button('Connect Granboard').trigger('click')
+    await button('Connect board').trigger('click')
     await flushPromises()
     expect(w.find('.error').exists()).toBe(true)
-    expect(button('Connect Granboard').attributes('disabled')).toBeUndefined()
-    await button('Connect Granboard').trigger('click')
+    expect(button('Connect board').attributes('disabled')).toBeUndefined()
+    await button('Connect board').trigger('click')
     await flushPromises()
     expect(w.find('.error').exists()).toBe(false)
     expect(w.text()).toContain('connected')
@@ -233,12 +250,12 @@ describe('App Granboard', () => {
   it('offers to connect again when the board drops mid-game', async () => {
     mountApp()
     await startGame('x01')
-    await button('Connect Granboard').trigger('click')
+    await button('Connect board').trigger('click')
     await flushPromises()
     m.disconnectCb!()
     await flushPromises()
     expect(w.text()).toContain('disconnected')
-    expect(button('Connect Granboard').exists()).toBe(true)
+    expect(button('Connect board').exists()).toBe(true)
     await click(treble(20)) // the game keeps working with the mouse
     expect(w.text()).toContain('441')
   })
@@ -296,16 +313,16 @@ describe('App Next player', () => {
 })
 
 describe('App Canaveral ED 900', () => {
+  beforeEach(() => (picker.device = { name: 'SDB-BT' }))
   const connect = async () => {
-    await button('Connect Canaveral ED 900').trigger('click')
+    await button('Connect board').trigger('click')
     await flushPromises()
   }
 
   it('connects and shows the status', async () => {
     mountApp()
     await connect()
-    expect(w.text()).toContain('Canaveral ED 900: connected')
-    expect(w.text()).toContain('Granboard: idle')
+    expect(w.text()).toContain('Board: connected (Canaveral ED 900)')
     expect(button('Disconnect Canaveral ED 900').exists()).toBe(true)
   })
 
@@ -347,13 +364,11 @@ describe('App Canaveral ED 900', () => {
     expect(listItems()).toEqual([])
   })
 
-  it('shows its own error without touching the Granboard panel', async () => {
+  it('shows the connection error', async () => {
     sdb.connect.mockRejectedValueOnce(new Error('No Services matching UUID'))
     mountApp()
     await connect()
-    expect(w.findAll('.error')).toHaveLength(1)
     expect(w.find('.error').text()).toBe('No Services matching UUID')
-    expect(w.text()).toContain('Granboard: idle')
   })
 
   it('offers to connect again after the board drops, and disconnects on request', async () => {
@@ -361,22 +376,24 @@ describe('App Canaveral ED 900', () => {
     await connect()
     sdb.disconnectCb!()
     await flushPromises()
-    expect(w.text()).toContain('Canaveral ED 900: disconnected')
+    expect(w.text()).toContain('Board: disconnected')
     await connect()
     await button('Disconnect Canaveral ED 900').trigger('click')
     await flushPromises()
-    expect(w.text()).toContain('Canaveral ED 900: disconnected')
+    expect(w.text()).toContain('Board: disconnected')
   })
 
-  it('works together with a Granboard connected at the same time', async () => {
+  it('can switch to a Granboard after disconnecting the Canaveral', async () => {
     mountApp()
-    await button('Connect Granboard').trigger('click')
     await connect()
+    await button('Disconnect Canaveral ED 900').trigger('click')
     await flushPromises()
+    picker.device = { name: 'GRANBOARD' }
+    await connect()
+    expect(w.text()).toContain('Board: connected (Granboard)')
     m.hitCb!({ ring: 'double', number: 16, multiplier: 2, score: 32 })
-    sdb.eventCb!({ kind: 'dart', hit: T20 })
     await flushPromises()
-    expect(listItems()).toEqual(['T20 — 60', 'D16 — 32'])
+    expect(listItems()).toEqual(['D16 — 32'])
   })
 })
 
@@ -384,11 +401,12 @@ describe('App board requirement', () => {
   const hint = 'Connect a board (Granboard or Canaveral ED 900) to start a game.'
   const newGame = () => button('New game')
   const connectGranboard = async () => {
-    await button('Connect Granboard').trigger('click')
+    await button('Connect board').trigger('click')
     await flushPromises()
   }
   const connectCanaveral = async () => {
-    await button('Connect Canaveral ED 900').trigger('click')
+    picker.device = { name: 'SDB-BT' }
+    await button('Connect board').trigger('click')
     await flushPromises()
   }
   const dropGranboard = async () => {
@@ -436,9 +454,13 @@ describe('App board requirement', () => {
 
   it('is not satisfied while a board is still connecting or after it failed', async () => {
     m.connect.mockReturnValueOnce(new Promise(() => {}))
+    mountApp()
+    await button('Connect board').trigger('click')
+    expect(newGame().attributes('disabled')).toBeDefined()
+    expect(w.find('.hint').exists()).toBe(true)
+    w.unmount()
     sdb.connect.mockRejectedValueOnce(new Error('No Services matching UUID'))
     mountApp()
-    await button('Connect Granboard').trigger('click')
     await connectCanaveral()
     expect(newGame().attributes('disabled')).toBeDefined()
     expect(w.find('.hint').exists()).toBe(true)
@@ -496,9 +518,9 @@ describe('App in development (npm run dev)', () => {
 
   it('lets a game start with a board connected too', async () => {
     mountApp()
-    await button('Connect Granboard').trigger('click')
+    await button('Connect board').trigger('click')
     await flushPromises()
-    expect(w.text()).toContain('Granboard: connected')
+    expect(w.text()).toContain('Board: connected (Granboard)')
     await startGame('cricket')
     expect(w.text()).toContain('Player 1 to throw')
     m.hitCb!({ ring: 'triple', number: 20, multiplier: 3, score: 60 })

@@ -6,26 +6,15 @@ const ALL: BoardStatus[] = ['idle', 'connecting', 'connected', 'disconnected', '
 
 describe('canStartGame', () => {
   it('needs a connected board', () => {
-    expect(canStartGame(['connected', 'idle'], false)).toBe(true)
-    expect(canStartGame(['idle', 'connected'], false)).toBe(true)
-    expect(canStartGame(['connected', 'connected'], false)).toBe(true)
+    expect(canStartGame('connected', false)).toBe(true)
   })
 
   it.each(ALL.filter((s) => s !== 'connected'))('is not satisfied by a board that is %s', (status) => {
-    expect(canStartGame([status, status], false)).toBe(false)
+    expect(canStartGame(status, false)).toBe(false)
   })
 
-  it('is not satisfied by no boards at all', () => {
-    expect(canStartGame([], false)).toBe(false)
-  })
-
-  it('lets a game start without a board when the development bypass is on', () => {
-    expect(canStartGame([], true)).toBe(true)
-    expect(canStartGame(['idle', 'error'], true)).toBe(true)
-  })
-
-  it('still accepts a connected board when the development bypass is on', () => {
-    expect(canStartGame(['connected'], true)).toBe(true)
+  it.each(ALL)('lets a game start when the development bypass is on and the board is %s', (status) => {
+    expect(canStartGame(status, true)).toBe(true)
   })
 })
 

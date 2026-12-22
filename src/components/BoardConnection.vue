@@ -2,9 +2,9 @@
 import type { BoardStatus } from '../darts/boardConnection'
 
 defineProps<{
-  /** Name of the board, shown in the title and on the buttons. */
-  name: string
   status: BoardStatus
+  /** The board that is connected, when there is one. */
+  boardName: string | null
   error: string | null
   supported: boolean
 }>()
@@ -13,12 +13,14 @@ defineEmits<{ (e: 'connect'): void; (e: 'disconnect'): void }>()
 
 <template>
   <section class="board-link">
-    <p>{{ name }}: <strong>{{ status }}</strong></p>
+    <p>
+      Board: <strong>{{ status }}</strong><template v-if="boardName"> ({{ boardName }})</template>
+    </p>
     <p v-if="!supported">Web Bluetooth is not available. Use Chrome, Edge or Opera.</p>
     <button v-else-if="status !== 'connected'" :disabled="status === 'connecting'" @click="$emit('connect')">
-      Connect {{ name }}
+      Connect board
     </button>
-    <button v-else @click="$emit('disconnect')">Disconnect {{ name }}</button>
+    <button v-else @click="$emit('disconnect')">Disconnect {{ boardName }}</button>
     <p v-if="error" class="error">{{ error }}</p>
   </section>
 </template>
