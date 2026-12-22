@@ -8,8 +8,7 @@ import { newGame, skipTurn, throwDart, type GameKind, type GameState } from './d
 import { canUndo, record, startHistory, undo, type History } from './darts/games/history'
 import type { DartHit } from './darts/geometry'
 import { BOARD_REQUIRED_MESSAGE, canStartGame } from './darts/boardRequirement'
-import { useCanaveral } from './darts/useCanaveral'
-import { useGranboard } from './darts/useGranboard'
+import { useBoard } from './darts/useBoard'
 
 const hits = ref<DartHit[]>([])
 const lastBoardHit = ref<DartHit | null>(null)
@@ -66,12 +65,11 @@ function quit() {
   steps.value = []
 }
 
-const granboard = useGranboard(onBoardHit)
-const canaveral = useCanaveral({ onHit: onBoardHit, onNextPlayer: nextPlayer })
+const board = useBoard({ onHit: onBoardHit, onNextPlayer: nextPlayer })
 
 /** A game needs a connected board. `npm run dev` (and only it) lets games start with or without one. */
 const developmentBypass = import.meta.env.DEV
-const canStart = computed(() => canStartGame([granboard.status.value, canaveral.status.value], developmentBypass))
+const canStart = computed(() => canStartGame(board.status.value, developmentBypass))
 </script>
 
 <template>
@@ -98,20 +96,12 @@ const canStart = computed(() => canStartGame([granboard.status.value, canaveral.
         <p v-if="developmentBypass" class="dev-note">Development mode: games can start without a board.</p>
       </section>
       <BoardConnection
-        name="Granboard"
-        :status="granboard.status.value"
-        :error="granboard.error.value"
-        :supported="granboard.supported"
-        @connect="granboard.connect"
-        @disconnect="granboard.disconnect"
-      />
-      <BoardConnection
-        name="Canaveral ED 900"
-        :status="canaveral.status.value"
-        :error="canaveral.error.value"
-        :supported="canaveral.supported"
-        @connect="canaveral.connect"
-        @disconnect="canaveral.disconnect"
+        :status="board.status.value"
+        :board-name="board.boardName.value"
+        :error="board.error.value"
+        :supported="board.supported"
+        @connect="board.connect"
+        @disconnect="board.disconnect"
       />
       <button :disabled="!undoable" @click="undoLast">↶ Undo</button>
       <ol>

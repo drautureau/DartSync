@@ -40,18 +40,22 @@ A game (501 or cricket) can only be started, restarted or replayed while a board
 
 **Development:** with `npm run dev` a game can be started with or without a board, so you can work on the games without hardware. A note on the page says "Development mode". A production build (`npm run build`, then `npm run preview`) always requires a board.
 
-## Connecting a Granboard
+## Connecting a board
+
+One **Connect board** button serves both boards: the browser's pairing dialog lists Granboards and Canaveral ED 900 boards, and the app picks the right driver from the one you choose. Connecting another board first disconnects the current one.
+
+### Granboard
 
 1. Switch the board on and open the app in Chrome, Edge or Opera. Firefox and Safari do not support Web Bluetooth.
-2. Click **Connect Granboard** and choose your board in the browser's pairing dialog.
+2. Click **Connect board** and choose your board in the browser's pairing dialog.
 3. Throw a dart.
 
 The Bluetooth protocol comes from the community-reverse-engineered [`granboard`](https://github.com/keenanlk/granboard-ble-codes) package (MIT). It is not an official Granboard library.
 
-## Connecting a Canaveral ED 900
+### Canaveral ED 900
 
 1. Wake the board (press the red **next player** button on its front) and open the app in Chrome, Edge or Opera.
-2. Click **Connect Canaveral ED 900** and choose the board, which shows up as `SDB-BT`, in the browser's pairing dialog. Close the Canaveral 900 phone app first, because a board talks to one device at a time.
+2. Click **Connect board** and choose the board, which shows up as `SDB-BT`, in the browser's pairing dialog. Close the Canaveral 900 phone app first, because a board talks to one device at a time.
 3. Throw. The board's red **next player** button passes the turn in a game.
 
 The board does not report darts that miss, so press **Next player** (on screen or on the board) after a turn with fewer than 3 darts on the board.
@@ -63,8 +67,8 @@ This support is **experimental**. The Bluetooth format comes from what the commu
 - `src/darts/geometry.ts`: board dimensions and the pure `hitTest` scoring function
 - `src/darts/drawBoard.ts`: canvas drawing
 - `src/darts/games/`: pure game rules (`x01.ts`, `cricket.ts`) behind `newGame` / `throwDart` in `index.ts`
-- `src/darts/useGranboard.ts` and `granboardAdapter.ts`: Granboard connection and hit conversion
-- `src/darts/sdb.ts`, `sdbConnection.ts` and `useCanaveral.ts`: Canaveral ED 900 (SDBplay protocol) decoder, Web Bluetooth client and connection logic
+- `src/darts/useBoard.ts` (one picker, routes to the right board) and `granboardAdapter.ts`: board connection and Granboard hit conversion
+- `src/darts/sdb.ts`, and `sdbConnection.ts`: Canaveral ED 900 (SDBplay protocol) decoder and Web Bluetooth client
 - `src/components/DartBoard.vue`: the clickable canvas component
 - `src/components/GameSetup.vue` and `GameScoreboard.vue`: game selection and the scoreboards
 - `src/App.vue`: page with the board, game panel and connection controls
