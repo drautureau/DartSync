@@ -21,8 +21,8 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.{ts,vue}'],
-      exclude: ['src/main.ts', 'src/**/__tests__/**', 'src/**/*.d.ts'],
+      include: ['src/**/*.{ts,vue}', 'server/**/*.ts'],
+      exclude: ['src/main.ts', 'src/**/__tests__/**', 'server/__tests__/**', 'server/start.ts', 'src/**/*.d.ts'],
       reporter: ['text', 'html', 'lcov', 'json-summary'],
       reportsDirectory: 'coverage',
       thresholds: { statements: MIN_COVERAGE, branches: MIN_COVERAGE, functions: MIN_COVERAGE, lines: MIN_COVERAGE },

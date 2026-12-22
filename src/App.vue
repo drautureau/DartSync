@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import DartBoard from './components/DartBoard.vue'
 import BoardConnection from './components/BoardConnection.vue'
+import RemoteConnection from './components/RemoteConnection.vue'
 import GameScoreboard from './components/GameScoreboard.vue'
 import GameSetup from './components/GameSetup.vue'
 import { newGame, skipTurn, throwDart, type GameKind, type GameState } from './darts/games'
@@ -9,6 +10,9 @@ import { canUndo, record, startHistory, undo, type History } from './darts/games
 import type { DartHit } from './darts/geometry'
 import { BOARD_REQUIRED_MESSAGE, canStartGame } from './darts/boardRequirement'
 import { useBoard } from './darts/useBoard'
+import { useRemote } from './darts/useRemote'
+import type { RemoteRole } from './darts/remote'
+import { connectionModeFor } from './darts/connectionMode'
 
 const hits = ref<DartHit[]>([])
 const lastBoardHit = ref<DartHit | null>(null)
@@ -65,11 +69,32 @@ function quit() {
   steps.value = []
 }
 
-const board = useBoard({ onHit: onBoardHit, onNextPlayer: nextPlayer })
+const remote = useRemote({ onHit: onBoardHit, onNextPlayer: nextPlayer })
+/** What the local board reports is also passed on when this device shares its board. */
+const board = useBoard({
+  onHit: (hit) => {
+    onBoardHit(hit)
+    remote.send({ kind: 'dart', hit })
+  },
+  onNextPlayer: () => {
+    nextPlayer()
+    remote.send({ kind: 'next-player' })
+  },
+})
+
+/** Served from localhost: the board is next to this device. Served from anywhere else: a remote board. */
+const mode = connectionModeFor(window.location.hostname)
+const remoteRole = ref<RemoteRole>('host')
+const relayServer = ref(import.meta.env.VITE_RELAY_URL ?? 'ws://localhost:8787')
+/** The board a game depends on: the one on this device, unless the board is played remotely. */
+const activeStatus = computed(() =>
+  mode === 'remote' && remoteRole.value === 'guest' ? remote.status.value : board.status.value,
+)
+watch(remoteRole, () => void remote.disconnect())
 
 /** A game needs a connected board. `npm run dev` (and only it) lets games start with or without one. */
 const developmentBypass = import.meta.env.DEV
-const canStart = computed(() => canStartGame(board.status.value, developmentBypass))
+const canStart = computed(() => canStartGame(activeStatus.value, developmentBypass))
 </script>
 
 <template>
@@ -96,12 +121,24 @@ const canStart = computed(() => canStartGame(board.status.value, developmentBypa
         <p v-if="developmentBypass" class="dev-note">Development mode: games can start without a board.</p>
       </section>
       <BoardConnection
+        v-if="mode === 'local' || remoteRole === 'host'"
         :status="board.status.value"
         :board-name="board.boardName.value"
         :error="board.error.value"
         :supported="board.supported"
         @connect="board.connect"
         @disconnect="board.disconnect"
+      />
+      <RemoteConnection
+        v-if="mode === 'remote'"
+        v-model:role="remoteRole"
+        v-model:server="relayServer"
+        :status="remote.status.value"
+        :error="remote.error.value"
+        :room="remote.room.value"
+        @share="remote.host(relayServer)"
+        @join="(code) => remote.join(relayServer, code)"
+        @leave="remote.disconnect"
       />
       <button :disabled="!undoable" @click="undoLast">↶ Undo</button>
       <ol>
