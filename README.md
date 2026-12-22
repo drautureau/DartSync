@@ -34,6 +34,23 @@ npm run dev
 | `npm run type-check` | Type-check with `vue-tsc` |
 | `npm run build` | Type-check, then build for production into `dist/` |
 
+## Remote board (play a board that is somewhere else)
+
+The mode follows the address the page is opened from. Served from **localhost** (`npm run dev`, `npm run preview`) the app is in **local** mode: the board is next to this device, as above. Served from **any other host** (for example the deployed site) it is in **remote** mode. Remote needs a small relay server that passes messages between devices:
+
+```
+board --Bluetooth--> host page --WebSocket--> relay server --WebSocket--> guest page (the game)
+```
+
+1. Start the relay: `npm run relay` (port `8787`; set `PORT` to change it, and `RELAY_ORIGINS=https://your.site` to accept only your site's pages). For use outside your own network put it behind TLS (`wss://`), because browsers refuse `ws://` from an `https://` page.
+2. Point the app at it: type the address in **Relay server**, or set `VITE_RELAY_URL` when building (default `ws://localhost:8787`, which only suits testing on one machine).
+3. On the device next to the board (Chrome/Edge/Android): choose **Share the board next to me**, click **Connect board**, then **Start sharing**. It shows an 8-character room code.
+4. On the playing device (any browser, no Bluetooth needed): choose **Play a board shared by someone else**, type the code and click **Join**.
+
+Each dart and each press of the board's *next player* button is forwarded to every guest in the room (up to 8). Guests cannot send anything. The relay keeps nothing and only forwards well-formed board messages. The host also plays what its own board reports; start the game on the device you play on.
+
+The room code is the only secret: anyone who has it can watch that board's throws (not control anything). It is random (about 40 bits) and rooms disappear when empty, but there is no login. The relay is not a hosted service: you run it yourself.
+
 ## Starting a game needs a board
 
 A game (501 or cricket) can only be started, restarted or replayed while a board is connected, the Granboard or the Canaveral ED 900 (see below). Clicking the on-screen board in free play always works.

@@ -9,6 +9,7 @@ Clickable dartboard web app. Vue 3 + TypeScript + Vite, rendered with HTML canva
 - `npm run type-check` – `vue-tsc --build`
 - `npm run build` – type-check, then `vite build` (output in `dist/`)
 - `npm run preview` – serve the built app
+- `npm run relay` – start the remote-board relay server (`PORT`, `RELAY_ORIGINS`)
 - `npm test` – run Vitest unit tests (`src/**/__tests__/`)
 - `npm run coverage` – tests with v8 coverage; reports in `coverage/` (git-ignored), summary printed to the terminal. **Fails below 90%** statements/branches/functions/lines (`COVERAGE_MIN`, default 90, read by `vite.config.ts`; CI sets the same value in `.github/workflows/ci.yml`); CI runs it, so add tests with new code
 
@@ -23,6 +24,7 @@ Clickable dartboard web app. Vue 3 + TypeScript + Vite, rendered with HTML canva
 - `src/components/GameSetup.vue`, `GameScoreboard.vue` – game selection and scoreboards
 - `src/darts/sdb.ts` (pure frame decoder), `sdbConnection.ts` (Web Bluetooth client, takes the bluetooth object as a parameter so tests can fake it) – Canaveral ED 900 / SDBplay boards. Protocol is experimental (from the HomeDarts for Autodarts project), unverified on hardware. `boardConnection.ts` holds the status type and error helpers shared with `useBoard.ts`
 - `src/darts/useBoard.ts` – the single "Connect board" flow: one Web Bluetooth picker (Granboard service or name prefix `SDB`), routes by device name to the Granboard or SDB driver; dependencies are injectable for tests
+- Remote board: `src/darts/remote.ts` (pure: message type, validation of untrusted messages, room codes; also run by Node, so it must not have runtime imports), `remoteConnection.ts` (WebSocket client, socket factory injectable), `useRemote.ts` (host shares / guest plays), `components/RemoteConnection.vue`, and `server/relay.ts` (WebSocket relay using `ws`, started with `npm run relay` via `server/start.ts`; Node runs the `.ts` files directly, so relative imports there need the `.ts` extension). `darts/connectionMode.ts` picks the mode from `location.hostname` (localhost → local, any other host → remote; tests of remote mode stub `location`); a guest's game depends on the relay status, a host's on its local board
 - `src/components/BoardConnection.vue` – the one connect/disconnect panel
 - `skipTurn` in `src/darts/games` – gives the rest of a turn away; the ED 900 does not report misses
 - `src/darts/boardRequirement.ts` – a game can only start with a connected board (`canStartGame`); `npm run dev` bypasses it (`import.meta.env.DEV` in App.vue): games start with or without a board there, production builds always require one. Vitest counts as dev, so App tests that check the requirement use `vi.stubEnv('DEV', false)`

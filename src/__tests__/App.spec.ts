@@ -14,6 +14,14 @@ vi.mock('granboard', async (original) => ({
   connectWebBluetooth: m.connect,
 }))
 
+const relay = vi.hoisted(() => ({
+  messageCb: null as null | ((m: unknown) => void),
+  dropCb: null as null | (() => void),
+  send: vi.fn(),
+  connect: vi.fn(),
+}))
+vi.mock('../darts/remoteConnection', () => ({ connectRemote: relay.connect }))
+
 const sdb = vi.hoisted(() => ({
   eventCb: null as null | ((e: unknown) => void),
   disconnectCb: null as null | (() => void),
@@ -42,6 +50,15 @@ beforeEach(() => {
   installCanvasMock()
   m.hitCb = null
   m.connect.mockReset()
+  relay.messageCb = null
+  relay.dropCb = null
+  relay.send.mockReset()
+  relay.connect.mockReset().mockImplementation(async () => ({
+    send: relay.send,
+    onMessage: (cb: (m: unknown) => void) => ((relay.messageCb = cb), () => {}),
+    onDisconnect: (cb: () => void) => ((relay.dropCb = cb), () => {}),
+    close: vi.fn(),
+  }))
   sdb.eventCb = null
   sdb.disconnectCb = null
   sdb.connect.mockReset()
@@ -547,5 +564,129 @@ describe('App in development (npm run dev)', () => {
     } finally {
       window.history.replaceState(null, '', '/')
     }
+  })
+})
+
+describe('App remote board', () => {
+  const T20 = { ring: 'treble', sector: 20, multiplier: 3, score: 60, label: 'T20' }
+  const choose = (label: string) => w.findAll('label').find((l) => l.text().includes(label))!.find('input').setValue()
+  const asGuest = () => choose('Play a board shared')
+
+  // A page that is not served from localhost uses a remote board.
+  beforeEach(() => vi.stubGlobal('location', { hostname: 'darts.example.com' }))
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('uses the local board when served from localhost, without the remote panel', () => {
+    vi.stubGlobal('location', { hostname: 'localhost' })
+    mountApp()
+    expect(w.find('.remote-link').exists()).toBe(false)
+    expect(button('Connect board').exists()).toBe(true)
+  })
+
+  it('uses a remote board when served from another host', () => {
+    mountApp()
+    expect(w.find('.remote-link').exists()).toBe(true)
+  })
+
+  it('shows the remote panel and keeps the local connect button when sharing', async () => {
+    mountApp()
+    expect(w.find('.remote-link').exists()).toBe(true)
+    expect(button('Connect board').exists()).toBe(true)
+    expect(button('Start sharing').exists()).toBe(true)
+  })
+
+  it('uses the configured relay address by default', async () => {
+    mountApp()
+    expect((w.find('.remote-link input[type="text"]').element as HTMLInputElement).value).toBe('ws://localhost:8787')
+  })
+
+  it('host: shares a room and passes on local board hits and next-player', async () => {
+    mountApp()
+    await button('Start sharing').trigger('click')
+    await flushPromises()
+    expect(relay.connect.mock.calls[0]![0]).toMatchObject({ role: 'host', server: 'ws://localhost:8787' })
+    expect(w.find('.room').text()).toMatch(/[A-Z2-9]{8}/)
+    await button('Connect board').trigger('click')
+    await flushPromises()
+    m.hitCb!({ ring: 'triple', number: 20, multiplier: 3, score: 60 })
+    await flushPromises()
+    expect(listItems()).toEqual(['T20 — 60']) // the host plays it too
+    expect(relay.send).toHaveBeenCalledWith({ kind: 'dart', hit: expect.objectContaining({ label: 'T20' }) })
+  })
+
+  it('host: passes on the board\'s next-player button', async () => {
+    picker.device = { name: 'SDB-BT' }
+    mountApp()
+    await button('Start sharing').trigger('click')
+    await button('Connect board').trigger('click')
+    await flushPromises()
+    sdb.eventCb!({ kind: 'next-player' })
+    expect(relay.send).toHaveBeenCalledWith({ kind: 'next-player' })
+  })
+
+  it('host: a game needs the local board, not the relay', async () => {
+    vi.stubEnv('DEV', false)
+    mountApp()
+    await button('Start sharing').trigger('click')
+    await flushPromises()
+    expect(button('New game').attributes('disabled')).toBeDefined()
+    await button('Connect board').trigger('click')
+    await flushPromises()
+    expect(button('New game').attributes('disabled')).toBeUndefined()
+  })
+
+  it('guest: hides the local board panel and plays what the host reports', async () => {
+    mountApp()
+    await asGuest()
+    expect(w.findAll('button').some((b) => b.text() === 'Connect board')).toBe(false)
+    await w.find('.remote-link input[maxlength]').setValue('abcd2345')
+    await button('Join').trigger('click')
+    await flushPromises()
+    expect(relay.connect.mock.calls[0]![0]).toMatchObject({ role: 'guest', room: 'ABCD2345' })
+    relay.messageCb!({ kind: 'dart', hit: T20 })
+    await flushPromises()
+    expect(listItems()).toEqual(['T20 — 60'])
+    await startGame('x01', 2)
+    relay.messageCb!({ kind: 'next-player' })
+    await flushPromises()
+    expect(w.text()).toContain('Player 2 to throw')
+  })
+
+  it('guest: a game needs the remote board, and stops being allowed when it drops', async () => {
+    vi.stubEnv('DEV', false)
+    mountApp()
+    await asGuest()
+    expect(button('New game').attributes('disabled')).toBeDefined()
+    await w.find('.remote-link input[maxlength]').setValue('ABCD2345')
+    await button('Join').trigger('click')
+    await flushPromises()
+    expect(button('New game').attributes('disabled')).toBeUndefined()
+    relay.dropCb!()
+    await flushPromises()
+    expect(button('New game').attributes('disabled')).toBeDefined()
+  })
+
+  it('guest: shows why joining failed', async () => {
+    mountApp()
+    await asGuest()
+    await w.find('.remote-link input[maxlength]').setValue('nope')
+    await button('Join').trigger('click')
+    expect(w.find('.error').text()).toContain('8-character')
+    relay.connect.mockRejectedValueOnce(new Error('room is full'))
+    await w.find('.remote-link input[maxlength]').setValue('ABCD2345')
+    await button('Join').trigger('click')
+    await flushPromises()
+    expect(w.find('.error').text()).toBe('room is full')
+  })
+
+  it('leaves the relay when the role changes', async () => {
+    mountApp()
+    await button('Start sharing').trigger('click')
+    await flushPromises()
+    expect(w.find('.room').exists()).toBe(true)
+    await choose('Play a board shared')
+    await flushPromises()
+    expect(button('Join').exists()).toBe(true)
+    expect(w.find('.room').exists()).toBe(false)
   })
 })
