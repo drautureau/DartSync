@@ -12,7 +12,7 @@ describe('room codes', () => {
 
   it('uses the random source, one character per number', () => {
     expect(newRoomCode((n) => new Uint32Array(n))).toBe('AAAAAAAA')
-    expect(newRoomCode((n) => new Uint32Array(n).fill(31))).toBe('99999999'.replace(/9/g, '9'))
+    expect(newRoomCode((n) => new Uint32Array(n).fill(31))).toBe('99999999')
   })
 
   it.each(['', 'ABC', 'ABCDEFGH1', 'abcdefgh', 'ABCDEFG0', 'ABCDEFGO', 'ABCD EFG', 'ABCDEFG!'])('rejects %j', (code) => {
